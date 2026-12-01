@@ -451,6 +451,7 @@ html.edit-mode .move-section-btn.danger:hover{background:#c0392b;color:#fff;bord
 
 /* ---------- about ---------- */
 .about{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,44px);align-items:start}
+.portrait-credit{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);line-height:1.5}
 .factlist{list-style:none;border-top:1px solid var(--rule);margin-top:clamp(30px,4vw,52px)}
 .factlist li{display:grid;grid-template-columns:130px 1fr;gap:20px;padding:14px 0;border-bottom:1px solid var(--rule);font-size:14px}
 .factlist span{color:var(--ink-3);font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding-top:4px}
@@ -2003,6 +2004,17 @@ function about(){
     <div class="about" style="padding-top:clamp(20px,3vw,44px)">
       <div class="rv">
         <div data-edit-image="site.portrait" data-edit-slug="portrait">${frame(SITE.portrait,'nat','Anand Mohapatra')}</div>
+        ${(() => {
+          const isEd = document.documentElement.classList.contains('edit-mode');
+          const credit = (SITE.portraitCredit || '').trim();
+          const hidden = SITE.hidePortraitCredit === true;
+          if (!credit && !isEd) return '';
+          if (hidden && !isEd) return '';
+          return `<div class="pintro-cell" style="margin-top:14px;max-width:100%;${hidden?'opacity:.35;':''}">
+            ${isEd ? `<button class="pintro-del" data-site-toggle="hidePortraitCredit" title="${hidden?'Show credit':'Hide credit'}">${hidden?'＋':'×'}</button>` : ''}
+            <div class="portrait-credit" data-edit="site.portraitCredit" data-edit-placeholder="Photo: credit here">${esc(credit || '')}</div>
+          </div>`;
+        })()}
         <ul class="factlist">
           <li><span data-edit="site.factBasedInLabel">${SITE.factBasedInLabel || 'Based in'}</span><div data-edit="site.factBasedIn">${SITE.factBasedIn || esc(SITE.city) + ', Canada'}</div></li>
           <li><span data-edit="site.factFocusLabel">${SITE.factFocusLabel || 'Focus'}</span><div data-edit="site.factFocus">${SITE.factFocus || 'Architectural Photography'}</div></li>
