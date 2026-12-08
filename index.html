@@ -1862,7 +1862,19 @@ function home(){
     const savedOrder = Array.isArray(SITE.homeOrder) ? SITE.homeOrder.filter(k => sectionBuilders[k]) : [];
     const missing = defaultOrder.filter(k => !savedOrder.includes(k));
     const finalOrder = [...savedOrder, ...missing];
-    return finalOrder.map(k => sectionBuilders[k]()).join('\n');
+    /* Divider line above a section — toggled from the editor via a + button
+       between sections. Stored as SITE.sectionLines = { key: true, ... }. */
+    const lines = SITE.sectionLines || {};
+    return finalOrder.map(k => {
+      let html = sectionBuilders[k]();
+      const showLine = !!lines[k];
+      if (showLine) {
+        html = `<div class="wrap" style="position:relative"><div class="rule" style="margin:clamp(40px,5vw,80px) 0"></div>${isEdit ? `<button class="pintro-del" data-line-toggle="${k}" title="Remove line" style="position:absolute;top:50%;right:20px;transform:translateY(-50%)">×</button>` : ''}</div>` + html;
+      } else if (isEdit) {
+        html = `<div class="wrap" style="text-align:center;padding:14px 0"><button class="add-line-btn" data-line-toggle="${k}" title="Add line above this section" style="padding:6px 14px;border:1px dashed var(--rule);background:transparent;color:var(--ink-3);border-radius:999px;cursor:pointer;font-family:inherit;font-size:11px;letter-spacing:.14em;text-transform:uppercase;transition:border-color .15s,color .15s" onmouseover="this.style.borderColor='var(--ink)';this.style.color='var(--ink)'" onmouseout="this.style.borderColor='var(--rule)';this.style.color='var(--ink-3)'">— Add line —</button></div>` + html;
+      }
+      return html;
+    }).join('\n');
   })()}
 
 `;
@@ -4097,6 +4109,21 @@ async function bootInlineEditor() {
         }
         setPath(draft, 'projects.' + slug + '.' + field, '');
         syncModel('projects.' + slug + '.' + field, '');
+        markDirty();
+        render();
+      });
+    });
+    /* Divider line toggle above a home section. */
+    document.querySelectorAll('[data-line-toggle]').forEach(btn => {
+      if (btn._wired) return;
+      btn._wired = true;
+      btn.addEventListener('click', ev => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const k = btn.dataset.lineToggle;
+        if (!SITE.sectionLines) SITE.sectionLines = {};
+        SITE.sectionLines[k] = !SITE.sectionLines[k];
+        setPath(draft, 'site.sectionLines', SITE.sectionLines);
         markDirty();
         render();
       });
