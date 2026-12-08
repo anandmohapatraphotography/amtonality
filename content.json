@@ -10,10 +10,14 @@
     "portraitCredit": "Photo by Rattan Prakash Singh",
     "textWidths": {
       "site.homeAboutBlurb": 60,
-      "site.homeExplorationsBlurb": 76
+      "site.homeExplorationsBlurb": 76,
+      "site.heroIdentity": 100
     },
     "textSizes": {
       "site.homeExplorationsBlurb": 20
+    },
+    "textWeights": {
+      "site.heroIdentity": 400
     }
   },
   "about": {
