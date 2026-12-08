@@ -18,7 +18,14 @@
     },
     "textWeights": {
       "site.heroIdentity": 400
-    }
+    },
+    "homeSections": {
+      "about": true
+    },
+    "hiddenTexts": {
+      "site.homeAboutBlurb": true
+    },
+    "hideHomeAboutBlurb": true
   },
   "about": {
     "lead": "",
