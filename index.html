@@ -4199,6 +4199,9 @@ async function bootInlineEditor() {
   if (typeof origRender === 'function') {
     window.render = function() { origRender.apply(this, arguments); wire(); wirePhotos(); wireAlbumAdd(); wireContactFields(); wireHeroWidget(); wireHomeSections(); wireAlbumSection(); wireStatementToggle(); buildSideNav(); wireImageReplace(); wireLayoutWidget(); wirePintroDelete(); };
   }
+  /* Trigger a re-render so edit-mode-only elements (× buttons on sections,
+     paragraphs, etc.) appear now that the edit-mode class is active. */
+  if (typeof render === 'function') render();
 
   /* Logo position picker — capture-phase click on .mark intercepts before
      navRoute so we can show the popup instead of navigating home. */
