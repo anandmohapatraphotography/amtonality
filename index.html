@@ -2572,6 +2572,16 @@ function render(){
   document.body.classList.remove('menu');
   layoutAll(); observe(); lazyImages(); wireIndexToggle(); wireForm(); wireLightbox();
   wireInternalLinks();
+  /* Apply saved per-element text sizes (public + edit). */
+  if (SITE.textSizes) {
+    try {
+      for (const [p, px] of Object.entries(SITE.textSizes)) {
+        if (typeof px !== 'number') continue;
+        const el = document.querySelector('[data-edit="' + p.replace(/"/g,'\\"') + '"]');
+        if (el) el.style.fontSize = px + 'px';
+      }
+    } catch(_) {}
+  }
   window.scrollTo({ top:0, behavior:'instant' in window ? 'instant' : 'auto' });
 }
 
@@ -2733,6 +2743,7 @@ async function bootInlineEditor() {
     <button class="editbar-btn" id="devMobile" title="Mobile view" data-dev="mobile">▯</button>
     <span class="editbar-sep"></span>
     <button class="editbar-btn" id="designBtn" title="Design settings">✦ Design</button>
+    <button class="editbar-btn" id="addAlbumBtn" title="Create new album">+ Album</button>
     <span class="editbar-sep"></span>
     <button class="editbar-btn" id="editDiscard">Discard</button>
     <button class="editbar-btn primary" id="editPublish" disabled>Publish</button>
@@ -2902,6 +2913,34 @@ async function bootInlineEditor() {
       markDirty();
     });
   });
+  /* "+ Album" button — creates a new empty album the user can fill. */
+  bar.querySelector('#addAlbumBtn').addEventListener('click', () => {
+    const title = window.prompt('New album title:', 'New Album');
+    if (!title) return;
+    const slugify = t => t.toLowerCase().trim().replace(/[^\w\s-]/g,'').replace(/[\s_]+/g,'-').replace(/-+/g,'-').replace(/^-+|-+$/g,'');
+    const slug = slugify(title) || ('album-' + Date.now());
+    if (ALL.find(p => p.slug === slug)) { alert('An album with that URL already exists. Pick a different title.'); return; }
+    const section = window.confirm('OK = Architecture section, Cancel = Explorations section\n\nAlbum will go under:') ? 'architecture' : 'explorations';
+    const newAlbum = {
+      slug, title, year: String(new Date().getFullYear()), place: 'Vancouver, BC',
+      cover: '', statement: 'Add a statement about this project.',
+      images: [], _extra: true
+    };
+    const dest = section === 'architecture' ? ARCHITECTURE : EXPLORATIONS;
+    dest.push(newAlbum);
+    ALL.push(newAlbum);
+    /* Persist to draft.extraProjects so it saves on publish. */
+    if (!draft.extraProjects) draft.extraProjects = {};
+    if (!draft.extraProjects[section]) draft.extraProjects[section] = [];
+    draft.extraProjects[section].push({
+      slug, title, year: newAlbum.year, place: newAlbum.place,
+      cover: '', statement: newAlbum.statement, photos: []
+    });
+    markDirty();
+    history.pushState({}, '', '/p/' + slug);
+    render();
+  });
+
   /* Apply saved paperColor on load */
   if (SITE.paperColor) {
     const dark = SITE.paperColor === '#14130F';
@@ -3002,10 +3041,24 @@ async function bootInlineEditor() {
       </div>`;
     }
     if (kind === 'text' || kind === 'text-cell') {
+      const textEl = el.matches('[data-edit]') ? el : el.querySelector('[data-edit]');
+      const path = textEl ? textEl.getAttribute('data-edit') : null;
+      const curSize = (() => {
+        if (!textEl) return null;
+        const cs = getComputedStyle(textEl);
+        return parseInt(cs.fontSize) || 16;
+      })();
+      const savedSize = path && SITE.textSizes && typeof SITE.textSizes[path] === 'number' ? SITE.textSizes[path] : curSize;
       html += `<div class="insp-group">
-        <span class="insp-group-label">Text</span>
-        <button class="insp-btn" data-act="focus">Edit text</button>
-        <p class="insp-hint">Click into the element on the page to type directly.</p>
+        <span class="insp-group-label">Text size</span>
+        <div style="display:flex;align-items:center;gap:8px">
+          <input type="range" min="10" max="80" step="1" value="${savedSize || 16}" data-text-size style="flex:1">
+          <span style="font-size:11px;color:var(--ink-3);min-width:40px;text-align:right;font-variant-numeric:tabular-nums" data-text-size-readout>${savedSize || 16}px</span>
+        </div>
+        <button class="insp-btn" style="margin-top:6px" data-act="text-reset">Reset to default</button>
+      </div>
+      <div class="insp-group">
+        <button class="insp-btn" data-act="focus">Click text to edit</button>
       </div>`;
     }
     if (layoutWidget && (kind === 'gallery-widget' || kind === 'photo')) {
@@ -3033,8 +3086,52 @@ async function bootInlineEditor() {
         else if (act === 'focus') { el.focus(); el.scrollIntoView({block:'center', behavior:'smooth'}); }
         else if (act === 'scroll-layout' && layoutWidget) layoutWidget.scrollIntoView({block:'center', behavior:'smooth'});
         else if (act === 'deselect') { clearSelection(); renderInspector(null); }
+        else if (act === 'text-reset') {
+          const textEl = el.matches('[data-edit]') ? el : el.querySelector('[data-edit]');
+          const path = textEl && textEl.getAttribute('data-edit');
+          if (path && SITE.textSizes) {
+            delete SITE.textSizes[path];
+            if (draft.site && draft.site.textSizes) delete draft.site.textSizes[path];
+            setPath(draft, 'site.textSizes', SITE.textSizes);
+          }
+          if (textEl) textEl.style.fontSize = '';
+          markDirty();
+          renderInspector(el);
+        }
       });
     });
+    // Wire text size slider
+    const slider = inspBody.querySelector('[data-text-size]');
+    const readout = inspBody.querySelector('[data-text-size-readout]');
+    if (slider) {
+      const textEl = el.matches('[data-edit]') ? el : el.querySelector('[data-edit]');
+      const path = textEl && textEl.getAttribute('data-edit');
+      let t;
+      slider.addEventListener('input', () => {
+        const px = +slider.value;
+        if (readout) readout.textContent = px + 'px';
+        if (textEl) textEl.style.fontSize = px + 'px';
+        clearTimeout(t);
+        t = setTimeout(() => {
+          if (!path) return;
+          if (!SITE.textSizes) SITE.textSizes = {};
+          SITE.textSizes[path] = px;
+          setPath(draft, 'site.textSizes', SITE.textSizes);
+          markDirty();
+        }, 200);
+      });
+    }
+  }
+  /* Apply saved per-element text sizes on every render (public and edit modes). */
+  function applyTextSizes() {
+    if (!SITE.textSizes) return;
+    for (const [path, px] of Object.entries(SITE.textSizes)) {
+      if (typeof px !== 'number') continue;
+      try {
+        const el = document.querySelector('[data-edit="' + path.replace(/"/g,'\\"') + '"]');
+        if (el) el.style.fontSize = px + 'px';
+      } catch(_) {}
+    }
   }
 
   function selectForInspect(el) {
