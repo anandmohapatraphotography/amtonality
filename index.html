@@ -587,6 +587,44 @@ html.edit-mode [data-edit].dirty{outline-color:#f39c12}
 
 .editbar{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:80;background:var(--paper);border:1px solid var(--rule);border-radius:999px;padding:8px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 30px rgba(0,0,0,.12);font-family:var(--font-body);opacity:0;pointer-events:none;transition:opacity .3s ease}
 html.edit-mode .editbar{opacity:1;pointer-events:auto}
+
+/* ============================================================
+   INSPECTOR PANEL — right side, shown in edit mode. Populated
+   based on what the user clicks. Does not replace existing
+   inline controls, adds a persistent properties surface.
+   ============================================================ */
+.inspector{position:fixed;top:92px;right:20px;width:300px;max-height:calc(100vh - 180px);z-index:79;background:var(--paper);border:1px solid var(--rule);border-radius:12px;padding:0;font-family:var(--font-body);color:var(--ink);opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;transform:translateX(16px);box-shadow:0 8px 30px rgba(0,0,0,.08);display:flex;flex-direction:column;overflow:hidden}
+html.edit-mode .inspector{opacity:1;pointer-events:auto;transform:none}
+.inspector.collapsed{width:auto;padding:0;max-height:none}
+.insp-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--rule);background:var(--paper-2);flex-shrink:0}
+.insp-title{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-3);font-weight:500}
+.insp-close{background:transparent;border:0;color:var(--ink-3);cursor:pointer;font-size:14px;line-height:1;padding:4px;transition:color .15s ease}
+.insp-close:hover{color:var(--ink)}
+.inspector.collapsed .insp-body{display:none}
+.inspector.collapsed .insp-head{border-bottom:0}
+.insp-body{padding:14px;overflow-y:auto;flex:1;min-height:0}
+.insp-kind{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-bottom:6px}
+.insp-name{font-size:15px;font-weight:500;margin-bottom:14px;line-height:1.3;color:var(--ink);word-break:break-word;max-height:4em;overflow:hidden}
+.insp-empty{font-size:13px;color:var(--ink-3);line-height:1.5}
+.insp-group{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.insp-group-label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-bottom:2px}
+.insp-btn{background:var(--paper-2);border:1px solid var(--rule);color:var(--ink);cursor:pointer;padding:9px 14px;border-radius:8px;font-size:13px;font-family:inherit;text-align:left;transition:background .15s ease,border-color .15s ease;display:flex;align-items:center;gap:8px}
+.insp-btn:hover{background:var(--paper);border-color:var(--ink-3)}
+.insp-btn.danger{color:#c0392b}
+.insp-btn.danger:hover{background:#fdeaea;border-color:#c0392b}
+.insp-btn.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.insp-btn.primary:hover{background:var(--ink-2)}
+.insp-row{display:flex;gap:6px}
+.insp-row .insp-btn{flex:1}
+.insp-hint{font-size:11px;color:var(--ink-3);line-height:1.5;margin-top:2px}
+/* Selection outline on the active element. */
+.insp-selected{outline:2px solid #3b82f6!important;outline-offset:6px!important;border-radius:2px;transition:outline-color .15s ease}
+@media (max-width:900px){
+  .inspector{width:260px;right:12px;top:72px}
+}
+@media (max-width:640px){
+  .inspector{display:none!important}
+}
 .editbar-status{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);padding:0 12px}
 .editbar-status.dirty{color:#f39c12}
 .editbar-btn{background:transparent;border:0;color:var(--ink);cursor:pointer;padding:8px 16px;border-radius:999px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;transition:background .2s ease}
@@ -594,6 +632,10 @@ html.edit-mode .editbar{opacity:1;pointer-events:auto}
 .editbar-btn.primary{background:var(--ink);color:var(--paper)}
 .editbar-btn.primary:hover{background:var(--ink-2)}
 .editbar-btn:disabled{opacity:.4;cursor:not-allowed}
+.editbar-btn.on{background:var(--ink);color:var(--paper)}
+.editbar-sep{width:1px;height:18px;background:var(--rule);margin:0 2px;align-self:center}
+#editUndo,#editRedo,#devDesktop,#devTablet,#devMobile{padding:8px 10px;font-size:14px;line-height:1}
+body[data-dev-preview="tablet"],body[data-dev-preview="mobile"]{transition:max-width .2s ease}
 
 .edit-auth{position:fixed;inset:0;background:rgba(20,19,15,.6);backdrop-filter:blur(6px);z-index:90;display:flex;align-items:center;justify-content:center;padding:20px}
 .edit-auth-card{background:var(--paper);border-radius:12px;padding:32px;max-width:400px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.25)}
@@ -2624,7 +2666,8 @@ async function bootInlineEditor() {
   if (!draft.site) draft.site = {};
 
   /* Set path helpers: "site.tagline" -> draft.site.tagline */
-  const setPath = (obj, path, val) => {
+  /* `let` so we can wrap with an undo snapshot once the Undo stack is set up. */
+  let setPath = (obj, path, val) => {
     const parts = path.split('.');
     let cur = obj;
     for (let i = 0; i < parts.length - 1; i++) { if (!cur[parts[i]]) cur[parts[i]] = {}; cur = cur[parts[i]]; }
@@ -2640,11 +2683,258 @@ async function bootInlineEditor() {
   bar.className = 'editbar';
   bar.innerHTML = `
     <span class="editbar-status" id="editStatus">Clean</span>
+    <span class="editbar-sep"></span>
+    <button class="editbar-btn" id="editUndo" title="Undo (⌘Z)">↶</button>
+    <button class="editbar-btn" id="editRedo" title="Redo (⌘⇧Z)">↷</button>
+    <span class="editbar-sep"></span>
+    <button class="editbar-btn" id="devDesktop" title="Desktop view" data-dev="desktop">⬜</button>
+    <button class="editbar-btn" id="devTablet" title="Tablet view" data-dev="tablet">▬</button>
+    <button class="editbar-btn" id="devMobile" title="Mobile view" data-dev="mobile">▯</button>
+    <span class="editbar-sep"></span>
     <button class="editbar-btn" id="editDiscard">Discard</button>
     <button class="editbar-btn primary" id="editPublish" disabled>Publish</button>
     <button class="editbar-btn" id="editExit">Exit</button>
   `;
   document.body.appendChild(bar);
+
+  /* Undo/Redo — snapshot draft before each mutation; Cmd+Z reverts. */
+  const UNDO_LIMIT = 40;
+  const undoStack = [];
+  const redoStack = [];
+  const snapshotDraft = () => JSON.parse(JSON.stringify(draft));
+  const restoreDraft = snap => {
+    // Deep-copy keys from snap back into draft (keeping same reference)
+    for (const k of Object.keys(draft)) delete draft[k];
+    for (const k of Object.keys(snap)) draft[k] = JSON.parse(JSON.stringify(snap[k]));
+    // Re-sync in-memory SITE and project objects from the restored draft
+    if (draft.site) for (const k of Object.keys(draft.site)) SITE[k] = draft.site[k];
+    if (draft.projects) {
+      for (const slug of Object.keys(draft.projects)) {
+        const p = ALL.find(x => x.slug === slug);
+        const o = draft.projects[slug];
+        if (!p || !o) continue;
+        for (const k of Object.keys(o)) p[k] = o[k];
+      }
+    }
+    if (typeof render === 'function') render();
+    if (window._applyFooterFlags) window._applyFooterFlags();
+  };
+  const pushUndo = () => {
+    undoStack.push(snapshotDraft());
+    if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+    redoStack.length = 0;
+    updateUndoUI();
+  };
+  const updateUndoUI = () => {
+    const uB = bar.querySelector('#editUndo');
+    const rB = bar.querySelector('#editRedo');
+    if (uB) uB.disabled = undoStack.length === 0;
+    if (rB) rB.disabled = redoStack.length === 0;
+  };
+  bar.querySelector('#editUndo').addEventListener('click', () => {
+    if (undoStack.length === 0) return;
+    redoStack.push(snapshotDraft());
+    const snap = undoStack.pop();
+    restoreDraft(snap);
+    updateUndoUI();
+  });
+  bar.querySelector('#editRedo').addEventListener('click', () => {
+    if (redoStack.length === 0) return;
+    undoStack.push(snapshotDraft());
+    const snap = redoStack.pop();
+    restoreDraft(snap);
+    updateUndoUI();
+  });
+  document.addEventListener('keydown', ev => {
+    if (!document.documentElement.classList.contains('edit-mode')) return;
+    const mod = ev.metaKey || ev.ctrlKey;
+    if (mod && ev.key.toLowerCase() === 'z' && !ev.shiftKey) {
+      // Don't intercept Cmd+Z inside active text inputs — let browser's own undo win
+      const t = ev.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      ev.preventDefault();
+      bar.querySelector('#editUndo').click();
+    } else if (mod && ev.key.toLowerCase() === 'z' && ev.shiftKey) {
+      const t = ev.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      ev.preventDefault();
+      bar.querySelector('#editRedo').click();
+    }
+  });
+  updateUndoUI();
+  /* Wrap setPath so every mutation records an undo snapshot BEFORE the change.
+     Debounced per 400ms burst so a slider doesn't spam the stack. */
+  const origSetPath = setPath;
+  let lastSnapshotTime = 0;
+  setPath = function(obj, path, val) {
+    const now = Date.now();
+    if (now - lastSnapshotTime > 400) {
+      undoStack.push(snapshotDraft());
+      if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+      redoStack.length = 0;
+      lastSnapshotTime = now;
+      updateUndoUI();
+    }
+    return origSetPath(obj, path, val);
+  };
+
+  /* Device preview — Desktop / Tablet / Mobile. Applies max-width + center to
+     <body> so the user can see how the site crops on each device. */
+  const setDevice = mode => {
+    const widths = { desktop: '', tablet: '820px', mobile: '390px' };
+    document.body.style.maxWidth = widths[mode] || '';
+    document.body.style.margin = mode === 'desktop' ? '' : '0 auto';
+    document.body.style.boxShadow = mode === 'desktop' ? '' : '0 0 0 1px var(--rule), 0 24px 60px rgba(0,0,0,.08)';
+    document.body.style.minHeight = mode === 'desktop' ? '' : '100vh';
+    document.body.dataset.devPreview = mode;
+    bar.querySelectorAll('[data-dev]').forEach(b => b.classList.toggle('on', b.dataset.dev === mode));
+    try { sessionStorage.setItem('amt_dev', mode); } catch(_) {}
+  };
+  bar.querySelectorAll('[data-dev]').forEach(b => b.addEventListener('click', () => setDevice(b.dataset.dev)));
+  try {
+    const saved = sessionStorage.getItem('amt_dev') || 'desktop';
+    setDevice(saved);
+  } catch(_) { setDevice('desktop'); }
+
+  /* Right-side Inspector panel. Populated by selectForInspect(el). */
+  const insp = document.createElement('div');
+  insp.className = 'inspector';
+  insp.id = 'inspector';
+  insp.innerHTML = `
+    <div class="insp-head">
+      <span class="insp-title">Inspector</span>
+      <button class="insp-close" id="inspToggle" title="Collapse (⌘I)">▾</button>
+    </div>
+    <div class="insp-body" id="inspBody">
+      <p class="insp-empty">Click any text, image, or section to see its properties here.</p>
+    </div>`;
+  document.body.appendChild(insp);
+  const inspBody = insp.querySelector('#inspBody');
+  insp.querySelector('#inspToggle').addEventListener('click', () => {
+    insp.classList.toggle('collapsed');
+    insp.querySelector('#inspToggle').textContent = insp.classList.contains('collapsed') ? '▸' : '▾';
+  });
+  /* Keyboard shortcut: Cmd/Ctrl+I to toggle collapsed */
+  document.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'i') {
+      e.preventDefault();
+      insp.classList.toggle('collapsed');
+      insp.querySelector('#inspToggle').textContent = insp.classList.contains('collapsed') ? '▸' : '▾';
+    }
+  });
+
+  let selectedEl = null;
+  const clearSelection = () => {
+    if (selectedEl) selectedEl.classList.remove('insp-selected');
+    selectedEl = null;
+  };
+  /* Render the inspector body for a given element. */
+  function renderInspector(el) {
+    if (!el) {
+      inspBody.innerHTML = `<p class="insp-empty">Click any text, image, or section to see its properties here.</p>`;
+      return;
+    }
+    // Determine element kind + build controls
+    const kind = (() => {
+      if (el.closest('[data-edit-image]')) return 'image';
+      if (el.closest('.layout-widget')) return 'gallery-widget';
+      if (el.closest('.gitem')) return 'photo';
+      if (el.closest('.pintro-cell')) return 'text-cell';
+      if (el.matches('[data-edit],[data-edit-rich],[data-edit-combine]') || el.closest('[data-edit],[data-edit-rich],[data-edit-combine]')) return 'text';
+      if (el.closest('footer')) return 'footer';
+      if (el.closest('.phero')) return 'album-hero';
+      return 'section';
+    })();
+    const kindLabel = {text:'Text',image:'Image',photo:'Gallery photo','text-cell':'Text block','gallery-widget':'Gallery layout',footer:'Footer',section:'Section','album-hero':'Album hero'}[kind] || 'Element';
+    const name = (el.textContent || el.getAttribute('alt') || el.tagName.toLowerCase()).slice(0, 80).trim() || el.tagName.toLowerCase();
+
+    // Collect available actions from the element's own markup + data attrs
+    const actions = [];
+    const findBtn = sel => el.closest(sel) ? el.closest(sel).querySelector('.pintro-del, [data-site-toggle], [data-album-toggle], [data-pintro-del], [data-pintro-style]') : null;
+    const cellBtn = el.closest('.pintro-cell')?.querySelector('[data-pintro-del], [data-site-toggle], [data-album-toggle]');
+    const styleBtn = el.closest('.pintro-cell')?.querySelector('[data-pintro-style]');
+    const imgWrap = el.closest('[data-edit-image]');
+    const layoutWidget = document.querySelector('.layout-widget');
+
+    let html = `<div class="insp-kind">${kindLabel}</div>
+                <div class="insp-name">${name.replace(/</g,'&lt;')}</div>`;
+
+    if (cellBtn) {
+      html += `<div class="insp-group">
+        <span class="insp-group-label">Visibility</span>
+        <button class="insp-btn danger" data-act="hide">${cellBtn.textContent.trim()==='＋' ? 'Show on live site' : 'Hide on live site'}</button>
+      </div>`;
+    }
+    if (styleBtn) {
+      html += `<div class="insp-group">
+        <span class="insp-group-label">Text style</span>
+        <button class="insp-btn" data-act="style">Toggle lead ⇄ body size</button>
+        <p class="insp-hint">Switches between large serif and small sans.</p>
+      </div>`;
+    }
+    if (imgWrap) {
+      html += `<div class="insp-group">
+        <span class="insp-group-label">Image</span>
+        <button class="insp-btn primary" data-act="replace">Replace photo…</button>
+      </div>`;
+    }
+    if (kind === 'photo') {
+      html += `<div class="insp-group">
+        <span class="insp-group-label">Gallery photo</span>
+        <p class="insp-hint">Use × on the photo to delete, drag to reorder.</p>
+      </div>`;
+    }
+    if (kind === 'text' || kind === 'text-cell') {
+      html += `<div class="insp-group">
+        <span class="insp-group-label">Text</span>
+        <button class="insp-btn" data-act="focus">Edit text</button>
+        <p class="insp-hint">Click into the element on the page to type directly.</p>
+      </div>`;
+    }
+    if (layoutWidget && (kind === 'gallery-widget' || kind === 'photo')) {
+      html += `<div class="insp-group">
+        <span class="insp-group-label">Gallery layout</span>
+        <button class="insp-btn" data-act="scroll-layout">Scroll to layout controls</button>
+      </div>`;
+    }
+    if (actions.length === 0 && !cellBtn && !styleBtn && !imgWrap && kind !== 'photo' && kind !== 'text' && kind !== 'text-cell' && kind !== 'gallery-widget') {
+      html += `<p class="insp-hint">No properties available for this element yet. Click a text, image, or section to see options.</p>`;
+    }
+    html += `<div class="insp-group" style="margin-top:20px;border-top:1px solid var(--rule);padding-top:14px">
+      <button class="insp-btn" data-act="deselect">Deselect</button>
+    </div>`;
+    inspBody.innerHTML = html;
+
+    // Wire action buttons
+    inspBody.querySelectorAll('[data-act]').forEach(b => {
+      b.addEventListener('click', ev => {
+        ev.preventDefault(); ev.stopPropagation();
+        const act = b.dataset.act;
+        if (act === 'hide' && cellBtn) cellBtn.click();
+        else if (act === 'style' && styleBtn) styleBtn.click();
+        else if (act === 'replace' && imgWrap) imgWrap.click();
+        else if (act === 'focus') { el.focus(); el.scrollIntoView({block:'center', behavior:'smooth'}); }
+        else if (act === 'scroll-layout' && layoutWidget) layoutWidget.scrollIntoView({block:'center', behavior:'smooth'});
+        else if (act === 'deselect') { clearSelection(); renderInspector(null); }
+      });
+    });
+  }
+
+  function selectForInspect(el) {
+    if (!el) return;
+    clearSelection();
+    selectedEl = el;
+    el.classList.add('insp-selected');
+    renderInspector(el);
+  }
+
+  /* Click listener on document — picks nearest interesting ancestor. */
+  document.addEventListener('click', ev => {
+    if (!document.documentElement.classList.contains('edit-mode')) return;
+    if (ev.target.closest('.editbar, .inspector, .layout-widget, .pintro-del, .pintro-style, .a11y-btn, .a11y-panel')) return;
+    const picker = ev.target.closest(
+      '[data-edit],[data-edit-rich],[data-edit-combine],[data-edit-image],.pintro-cell,.gitem,.layout-widget'
+    );
+    if (picker) selectForInspect(picker);
+  }, true);
   const status = bar.querySelector('#editStatus');
   const btnPub = bar.querySelector('#editPublish');
   const btnDis = bar.querySelector('#editDiscard');
