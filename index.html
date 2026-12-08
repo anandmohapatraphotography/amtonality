@@ -2067,7 +2067,8 @@ function about(){
       <div class="body rv d1">
         ${SITE.aboutHeadingVisible === true ? `<h1 class="h2" style="max-width:100%;margin:0 0 clamp(22px,3vw,40px);line-height:1" data-edit="about.headingText">${esc(SITE.aboutHeadingText || 'Light, patience, and the shape of a room.')}</h1>` : ''}
         <p data-edit="about.lead" data-edit-rich="1">${lead}</p>
-        ${paras.map((p,i) => `<p data-edit="about.paragraphs.${i}" data-edit-rich="1">${p}</p>`).join('')}
+        ${paras.map((p,i) => `<div class="pintro-cell" style="position:relative">${document.documentElement.classList.contains('edit-mode') ? `<button class="pintro-del" data-para-del="${i}" title="Delete this paragraph">×</button>` : ''}<p data-edit="about.paragraphs.${i}" data-edit-rich="1">${p}</p></div>`).join('')}
+        ${document.documentElement.classList.contains('edit-mode') ? `<button class="add-para-btn" data-add-para style="margin-top:14px;padding:10px 18px;border:1px dashed var(--rule);background:transparent;color:var(--ink-3);border-radius:8px;cursor:pointer;font-family:inherit;font-size:13px;letter-spacing:.06em;text-transform:uppercase;transition:border-color .15s,color .15s" onmouseover="this.style.borderColor='var(--ink)';this.style.color='var(--ink)'" onmouseout="this.style.borderColor='var(--rule)';this.style.color='var(--ink-3)'">+ Add paragraph</button>` : ''}
         <div style="margin-top:clamp(30px,4vw,52px)"><a class="arrow" href="/contact">Work with me ${ARROW}</a></div>
       </div>
     </div>
@@ -2691,6 +2692,8 @@ async function bootInlineEditor() {
     <button class="editbar-btn" id="devTablet" title="Tablet view" data-dev="tablet">▬</button>
     <button class="editbar-btn" id="devMobile" title="Mobile view" data-dev="mobile">▯</button>
     <span class="editbar-sep"></span>
+    <button class="editbar-btn" id="designBtn" title="Design settings">✦ Design</button>
+    <span class="editbar-sep"></span>
     <button class="editbar-btn" id="editDiscard">Discard</button>
     <button class="editbar-btn primary" id="editPublish" disabled>Publish</button>
     <button class="editbar-btn" id="editExit">Exit</button>
@@ -2793,6 +2796,82 @@ async function bootInlineEditor() {
     const saved = sessionStorage.getItem('amt_dev') || 'desktop';
     setDevice(saved);
   } catch(_) { setDevice('desktop'); }
+
+  /* Design popup — site-wide font pairing + accent color. Saves to SITE.theme */
+  const designPop = document.createElement('div');
+  designPop.className = 'design-pop';
+  designPop.id = 'designPop';
+  designPop.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(10px);z-index:81;background:var(--paper);border:1px solid var(--rule);border-radius:12px;padding:16px 18px;box-shadow:0 8px 30px rgba(0,0,0,.12);font-family:var(--font-body);min-width:300px;opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease';
+  const curFontPair = SITE.fontPair || 'futura';
+  designPop.innerHTML = `
+    <div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-bottom:10px">Design</div>
+    <div style="margin-bottom:14px">
+      <div style="font-size:11px;color:var(--ink-3);margin-bottom:6px;letter-spacing:.08em;text-transform:uppercase">Typography</div>
+      <div style="display:flex;gap:6px">
+        <button class="dp-btn" data-font-pair="editorial" style="flex:1;padding:10px;border:1px solid var(--rule);border-radius:8px;background:${curFontPair==='editorial'?'var(--ink)':'var(--paper-2)'};color:${curFontPair==='editorial'?'var(--paper)':'var(--ink)'};cursor:pointer;font-size:13px;font-family:'Instrument Serif',serif">Editorial</button>
+        <button class="dp-btn" data-font-pair="futura" style="flex:1;padding:10px;border:1px solid var(--rule);border-radius:8px;background:${curFontPair==='futura'?'var(--ink)':'var(--paper-2)'};color:${curFontPair==='futura'?'var(--paper)':'var(--ink)'};cursor:pointer;font-size:13px;font-family:Jost,sans-serif">Futura</button>
+      </div>
+      <div style="font-size:11px;color:var(--ink-3);margin-top:6px">Editorial = Instrument Serif heads · Futura = Jost throughout</div>
+    </div>
+    <div>
+      <div style="font-size:11px;color:var(--ink-3);margin-bottom:6px;letter-spacing:.08em;text-transform:uppercase">Paper tone</div>
+      <div style="display:flex;gap:6px">
+        <button class="dp-btn" data-paper="#FBFAF7" title="Warm cream" style="flex:1;height:36px;border:1px solid var(--rule);border-radius:8px;background:#FBFAF7;cursor:pointer"></button>
+        <button class="dp-btn" data-paper="#FFFFFF" title="Pure white" style="flex:1;height:36px;border:1px solid var(--rule);border-radius:8px;background:#FFFFFF;cursor:pointer"></button>
+        <button class="dp-btn" data-paper="#F3F0EA" title="Taupe" style="flex:1;height:36px;border:1px solid var(--rule);border-radius:8px;background:#F3F0EA;cursor:pointer"></button>
+        <button class="dp-btn" data-paper="#14130F" title="Dark" style="flex:1;height:36px;border:1px solid var(--rule);border-radius:8px;background:#14130F;cursor:pointer"></button>
+      </div>
+      <div style="font-size:11px;color:var(--ink-3);margin-top:6px">Site-wide paper (background) tone</div>
+    </div>`;
+  document.body.appendChild(designPop);
+  const toggleDesignPop = () => {
+    const open = designPop.style.opacity === '1';
+    if (open) { designPop.style.opacity = '0'; designPop.style.pointerEvents = 'none'; designPop.style.transform = 'translateX(-50%) translateY(10px)'; }
+    else { designPop.style.opacity = '1'; designPop.style.pointerEvents = 'auto'; designPop.style.transform = 'translateX(-50%) translateY(0)'; }
+  };
+  bar.querySelector('#designBtn').addEventListener('click', toggleDesignPop);
+  designPop.querySelectorAll('[data-font-pair]').forEach(b => {
+    b.addEventListener('click', () => {
+      const v = b.dataset.fontPair;
+      SITE.fontPair = v;
+      setPath(draft, 'site.fontPair', v);
+      document.documentElement.setAttribute('data-font', v);
+      markDirty();
+      designPop.querySelectorAll('[data-font-pair]').forEach(x => {
+        const sel = x.dataset.fontPair === v;
+        x.style.background = sel ? 'var(--ink)' : 'var(--paper-2)';
+        x.style.color = sel ? 'var(--paper)' : 'var(--ink)';
+      });
+    });
+  });
+  designPop.querySelectorAll('[data-paper]').forEach(b => {
+    b.addEventListener('click', () => {
+      const v = b.dataset.paper;
+      const dark = v === '#14130F';
+      SITE.paperColor = v;
+      setPath(draft, 'site.paperColor', v);
+      document.documentElement.style.setProperty('--paper', v);
+      document.documentElement.style.setProperty('--paper-2', dark ? '#1f1d18' : '#F2EFE9');
+      if (dark) {
+        document.documentElement.style.setProperty('--ink', '#FBFAF7');
+        document.documentElement.style.setProperty('--ink-2', '#B0ADA4');
+      } else {
+        document.documentElement.style.removeProperty('--ink');
+        document.documentElement.style.removeProperty('--ink-2');
+      }
+      markDirty();
+    });
+  });
+  /* Apply saved paperColor on load */
+  if (SITE.paperColor) {
+    const dark = SITE.paperColor === '#14130F';
+    document.documentElement.style.setProperty('--paper', SITE.paperColor);
+    document.documentElement.style.setProperty('--paper-2', dark ? '#1f1d18' : '#F2EFE9');
+    if (dark) {
+      document.documentElement.style.setProperty('--ink', '#FBFAF7');
+      document.documentElement.style.setProperty('--ink-2', '#B0ADA4');
+    }
+  }
 
   /* Right-side Inspector panel. Populated by selectForInspect(el). */
   const insp = document.createElement('div');
@@ -3776,6 +3855,33 @@ async function bootInlineEditor() {
         }
         setPath(draft, 'projects.' + slug + '.' + field, '');
         syncModel('projects.' + slug + '.' + field, '');
+        markDirty();
+        render();
+      });
+    });
+    /* Add / delete paragraphs on the About page. */
+    document.querySelectorAll('[data-add-para]').forEach(btn => {
+      if (btn._wired) return;
+      btn._wired = true;
+      btn.addEventListener('click', ev => {
+        ev.preventDefault();
+        if (!Array.isArray(SITE.aboutParagraphs)) SITE.aboutParagraphs = ABOUT_DEFAULT_PARAS.slice();
+        SITE.aboutParagraphs.push('New paragraph — click to edit.');
+        setPath(draft, 'about.paragraphs', SITE.aboutParagraphs);
+        markDirty();
+        render();
+      });
+    });
+    document.querySelectorAll('[data-para-del]').forEach(btn => {
+      if (btn._wired) return;
+      btn._wired = true;
+      btn.addEventListener('click', ev => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const idx = +btn.dataset.paraDel;
+        if (!Array.isArray(SITE.aboutParagraphs)) SITE.aboutParagraphs = ABOUT_DEFAULT_PARAS.slice();
+        SITE.aboutParagraphs.splice(idx, 1);
+        setPath(draft, 'about.paragraphs', SITE.aboutParagraphs);
         markDirty();
         render();
       });
