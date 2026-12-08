@@ -1858,9 +1858,43 @@ function home(){
           ${isEdit ? sectionToggle('explorations','Explorations') : ''}
         </section>` : (isEdit ? `<section class="wrap" data-home-section="explorations"><p class="herotext-off-note">Explorations section hidden.</p>${sectionToggle('explorations','Explorations')}</section>` : ''),
     };
+    /* Custom sections — user-created from the editor. Each has a type:
+       'text' (heading + body paragraph) or 'image' (photo + caption). */
+    const customs = SITE.customSections || {};
+    for (const [ck, cfg] of Object.entries(customs)) {
+      if (!cfg || cfg._deleted) continue;
+      sectionBuilders[ck] = () => {
+        const reorderUI = isEdit ? `<div class="section-reorder">
+          <button class="rb-btn" data-section-move="${ck}" data-dir="up" title="Move up">↑</button>
+          <button class="rb-btn" data-section-move="${ck}" data-dir="down" title="Move down">↓</button>
+          <button class="rb-btn" data-custom-del="${ck}" title="Delete section" style="background:#c0392b">×</button>
+        </div>` : '';
+        if (cfg.type === 'image') {
+          return `<section class="wrap" data-home-section="${ck}">
+            ${reorderUI}
+            <div class="rv" style="padding:clamp(28px,4vw,56px) 0">
+              <div data-edit-image="site.customSections.${ck}.imageUrl" data-edit-slug="custom-${ck}">
+                ${cfg.imageUrl ? `<img src="${esc(cfg.imageUrl)}" alt="${esc(cfg.caption || '')}" style="width:100%;height:auto;display:block;border-radius:4px">` : (isEdit ? `<div style="aspect-ratio:3/2;background:var(--paper-2);border:2px dashed var(--rule);display:flex;align-items:center;justify-content:center;color:var(--ink-3);font-size:13px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer">+ Click to upload image</div>` : '')}
+              </div>
+              <p class="num" style="margin-top:14px;text-align:center" data-edit="site.customSections.${ck}.caption">${esc(cfg.caption || 'Caption')}</p>
+            </div>
+          </section>`;
+        }
+        /* Default: text block */
+        return `<section class="wrap" data-home-section="${ck}">
+          ${reorderUI}
+          <div class="rv" style="padding:clamp(28px,4vw,56px) 0;max-width:720px">
+            <div class="eyebrow" style="margin-bottom:clamp(16px,2vw,26px)" data-edit="site.customSections.${ck}.eyebrow">${esc(cfg.eyebrow || 'Section')}</div>
+            <h2 class="h2" style="margin-bottom:clamp(18px,2.4vw,32px)" data-edit="site.customSections.${ck}.heading">${esc(cfg.heading || 'New section heading')}</h2>
+            <p class="lede" data-edit="site.customSections.${ck}.body">${esc(cfg.body || 'Add body text here. Click to edit.')}</p>
+          </div>
+        </section>`;
+      };
+    }
     const defaultOrder = ['about','featured','commissions','explorations'];
+    const customKeys = Object.keys(customs).filter(k => customs[k] && !customs[k]._deleted);
     const savedOrder = Array.isArray(SITE.homeOrder) ? SITE.homeOrder.filter(k => sectionBuilders[k]) : [];
-    const missing = defaultOrder.filter(k => !savedOrder.includes(k));
+    const missing = [...defaultOrder, ...customKeys].filter(k => !savedOrder.includes(k));
     const finalOrder = [...savedOrder, ...missing];
     /* Divider line above a section — toggled from the editor via a + button
        between sections. Stored as SITE.sectionLines = { key: true, ... }. */
@@ -2814,6 +2848,7 @@ async function bootInlineEditor() {
     <span class="editbar-sep"></span>
     <button class="editbar-btn" id="designBtn" title="Design settings">✦ Design</button>
     <button class="editbar-btn" id="addAlbumBtn" title="Create new album">+ Album</button>
+    <button class="editbar-btn" id="addSectionBtn" title="Add new section to home">+ Section</button>
     <span class="editbar-sep"></span>
     <button class="editbar-btn" id="editDiscard">Discard</button>
     <button class="editbar-btn primary" id="editPublish" disabled>Publish</button>
@@ -2983,6 +3018,43 @@ async function bootInlineEditor() {
       markDirty();
     });
   });
+  /* "+ Section" button — adds a new home section (text or image). */
+  bar.querySelector('#addSectionBtn').addEventListener('click', () => {
+    const type = window.confirm('OK = Text block (heading + body)\nCancel = Image block (photo + caption)\n\nWhat type of section?') ? 'text' : 'image';
+    const key = 'custom-' + Date.now().toString(36);
+    if (!SITE.customSections) SITE.customSections = {};
+    SITE.customSections[key] = type === 'text'
+      ? { type: 'text', eyebrow: 'Section', heading: 'New section heading', body: 'Click to add body text.' }
+      : { type: 'image', imageUrl: '', caption: 'Photo caption' };
+    setPath(draft, 'site.customSections', SITE.customSections);
+    /* Position it at the top of the user-reorderable sections so they see it. */
+    const defOrder = ['about','featured','commissions','explorations'];
+    const cur = (Array.isArray(SITE.homeOrder) && SITE.homeOrder.length) ? SITE.homeOrder.slice() : defOrder.slice();
+    cur.unshift(key);
+    SITE.homeOrder = cur;
+    setPath(draft, 'site.homeOrder', cur);
+    markDirty();
+    render();
+  });
+
+  /* Delete custom section — fully removes it from customSections + homeOrder. */
+  document.addEventListener('click', ev => {
+    const btn = ev.target.closest('[data-custom-del]');
+    if (!btn) return;
+    if (!document.documentElement.classList.contains('edit-mode')) return;
+    ev.preventDefault(); ev.stopPropagation();
+    const k = btn.dataset.customDel;
+    if (!window.confirm('Delete this section?')) return;
+    if (SITE.customSections && SITE.customSections[k]) delete SITE.customSections[k];
+    setPath(draft, 'site.customSections', SITE.customSections || {});
+    if (Array.isArray(SITE.homeOrder)) {
+      SITE.homeOrder = SITE.homeOrder.filter(x => x !== k);
+      setPath(draft, 'site.homeOrder', SITE.homeOrder);
+    }
+    markDirty();
+    render();
+  });
+
   /* "+ Album" button — creates a new empty album the user can fill. */
   bar.querySelector('#addAlbumBtn').addEventListener('click', () => {
     const title = window.prompt('New album title:', 'New Album');
