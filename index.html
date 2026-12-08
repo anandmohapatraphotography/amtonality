@@ -1795,13 +1795,18 @@ function home(){
               <button class="rb-btn" data-section-move="about" data-dir="up" title="Move up">↑</button>
               <button class="rb-btn" data-section-move="about" data-dir="down" title="Move down">↓</button>
             </div>` : ''}
-            <div style="flex:1 1 520px"><div class="eyebrow" data-edit="site.homeAboutEyebrow">${SITE.homeAboutEyebrow || 'About'}</div>
-              <h2 class="h2" style="max-width:24ch" data-edit="site.homeAboutHeading">${SITE.homeAboutHeading || 'A South Asian-origin photographer specialising in architecture, based in Vancouver, Canada.'}</h2></div>
+            <div style="flex:1 1 520px">
+              <div class="pintro-cell" style="display:inline-block"><div class="eyebrow" data-edit="site.homeAboutEyebrow">${SITE.homeAboutEyebrow || 'About'}</div></div>
+              ${(SITE.hideHomeAboutHeading && !isEdit) ? '' : `<div class="pintro-cell" style="${SITE.hideHomeAboutHeading && isEdit ? 'opacity:.35;' : ''}">${isEdit ? `<button class="pintro-del" data-site-toggle="hideHomeAboutHeading" title="${SITE.hideHomeAboutHeading ? 'Show heading' : 'Hide heading'}">${SITE.hideHomeAboutHeading ? '＋' : '×'}</button>` : ''}<h2 class="h2" style="max-width:24ch" data-edit="site.homeAboutHeading">${SITE.homeAboutHeading || 'A South Asian-origin photographer specialising in architecture, based in Vancouver, Canada.'}</h2></div>`}
+            </div>
             <a class="arrow" href="/about"><span data-edit="site.homeAboutArrow">${SITE.homeAboutArrow || 'Read the full story'}</span> ${ARROW}</a>
           </div>
-          <div class="body rv d1" style="padding:clamp(24px,3vw,42px) 0 0">
-            <p data-edit="site.homeAboutBlurb">${SITE.homeAboutBlurb || 'I love observing the structures around me — the way architecture and light come together to captivate me, how a single beam or shadow can reveal the character, mood, and story hidden within a space.'}</p>
-          </div>
+          ${(SITE.hideHomeAboutBlurb && !isEdit) ? '' : `<div class="body rv d1" style="padding:clamp(24px,3vw,42px) 0 0">
+            <div class="pintro-cell" style="${SITE.hideHomeAboutBlurb && isEdit ? 'opacity:.35;' : ''}">
+              ${isEdit ? `<button class="pintro-del" data-site-toggle="hideHomeAboutBlurb" title="${SITE.hideHomeAboutBlurb ? 'Show blurb' : 'Hide blurb'}">${SITE.hideHomeAboutBlurb ? '＋' : '×'}</button>` : ''}
+              <p data-edit="site.homeAboutBlurb">${SITE.homeAboutBlurb || 'I love observing the structures around me — the way architecture and light come together to captivate me, how a single beam or shadow can reveal the character, mood, and story hidden within a space.'}</p>
+            </div>
+          </div>`}
           ${isEdit ? sectionToggle('about','About') : ''}
         </section>` : (isEdit ? `<section class="wrap" data-home-section="about"><p class="herotext-off-note">About section hidden.</p>${sectionToggle('about','About')}</section>` : ''),
       featured: () => sectionOn('featured') ? `
@@ -1835,8 +1840,10 @@ function home(){
               <button class="rb-btn" data-section-move="explorations" data-dir="up" title="Move up">↑</button>
               <button class="rb-btn" data-section-move="explorations" data-dir="down" title="Move down">↓</button>
             </div>` : ''}
-            <div style="flex:1 1 560px"><div class="eyebrow" data-edit="site.homeExplorationsEyebrow">${SITE.homeExplorationsEyebrow || 'Explorations'}</div>
-              <p class="sectioncap" data-edit="site.homeExplorationsBlurb">${SITE.homeExplorationsBlurb || "Over the years, I've explored different genres of photography, and this section showcases some of the work that fueled my creativity along the way — from travel, music, portraits, and food, some commissioned and some entirely personal."}</p></div>
+            <div style="flex:1 1 560px">
+              <div class="pintro-cell" style="display:inline-block"><div class="eyebrow" data-edit="site.homeExplorationsEyebrow">${SITE.homeExplorationsEyebrow || 'Explorations'}</div></div>
+              ${(SITE.hideHomeExplorationsBlurb && !isEdit) ? '' : `<div class="pintro-cell" style="${SITE.hideHomeExplorationsBlurb && isEdit ? 'opacity:.35;' : ''}">${isEdit ? `<button class="pintro-del" data-site-toggle="hideHomeExplorationsBlurb" title="${SITE.hideHomeExplorationsBlurb ? 'Show blurb' : 'Hide blurb'}">${SITE.hideHomeExplorationsBlurb ? '＋' : '×'}</button>` : ''}<p class="sectioncap" data-edit="site.homeExplorationsBlurb">${SITE.homeExplorationsBlurb || "Over the years, I've explored different genres of photography, and this section showcases some of the work that fueled my creativity along the way — from travel, music, portraits, and food, some commissioned and some entirely personal."}</p></div>`}
+            </div>
             <a class="arrow" href="/explorations"><span data-edit="site.homeExplorationsArrow">${SITE.homeExplorationsArrow || 'All explorations'}</span> ${ARROW}</a>
           </div>
           ${jgal(visible(EXPLORATIONS).slice(0,12).map(p=>card(p)).join(''), 'cards cards-compact')}
@@ -2572,16 +2579,20 @@ function render(){
   document.body.classList.remove('menu');
   layoutAll(); observe(); lazyImages(); wireIndexToggle(); wireForm(); wireLightbox();
   wireInternalLinks();
-  /* Apply saved per-element text sizes (public + edit). */
-  if (SITE.textSizes) {
-    try {
-      for (const [p, px] of Object.entries(SITE.textSizes)) {
-        if (typeof px !== 'number') continue;
+  /* Apply saved per-element text size / weight / max-width (public + edit). */
+  try {
+    const applyMap = (store, prop, unit) => {
+      if (!store) return;
+      for (const [p, v] of Object.entries(store)) {
+        if (typeof v !== 'number') continue;
         const el = document.querySelector('[data-edit="' + p.replace(/"/g,'\\"') + '"]');
-        if (el) el.style.fontSize = px + 'px';
+        if (el) el.style[prop] = v + unit;
       }
-    } catch(_) {}
-  }
+    };
+    applyMap(SITE.textSizes, 'fontSize', 'px');
+    applyMap(SITE.textWeights, 'fontWeight', '');
+    applyMap(SITE.textWidths, 'maxWidth', '%');
+  } catch(_) {}
   window.scrollTo({ top:0, behavior:'instant' in window ? 'instant' : 'auto' });
 }
 
@@ -3049,16 +3060,35 @@ async function bootInlineEditor() {
         return parseInt(cs.fontSize) || 16;
       })();
       const savedSize = path && SITE.textSizes && typeof SITE.textSizes[path] === 'number' ? SITE.textSizes[path] : curSize;
+      const curWeight = textEl ? parseInt(getComputedStyle(textEl).fontWeight) || 400 : 400;
+      const savedWeight = path && SITE.textWeights && typeof SITE.textWeights[path] === 'number' ? SITE.textWeights[path] : curWeight;
+      const weights = [[300,'Light'],[400,'Regular'],[500,'Medium'],[600,'SemiBold'],[700,'Bold']];
       html += `<div class="insp-group">
         <span class="insp-group-label">Text size</span>
         <div style="display:flex;align-items:center;gap:8px">
           <input type="range" min="10" max="80" step="1" value="${savedSize || 16}" data-text-size style="flex:1">
           <span style="font-size:11px;color:var(--ink-3);min-width:40px;text-align:right;font-variant-numeric:tabular-nums" data-text-size-readout>${savedSize || 16}px</span>
         </div>
-        <button class="insp-btn" style="margin-top:6px" data-act="text-reset">Reset to default</button>
       </div>
       <div class="insp-group">
-        <button class="insp-btn" data-act="focus">Click text to edit</button>
+        <span class="insp-group-label">Weight</span>
+        <div style="display:flex;gap:4px;flex-wrap:wrap">
+          ${weights.map(([w, label]) => `<button class="insp-btn" style="flex:1 1 calc(33% - 4px);padding:7px 6px;font-size:11px;${savedWeight===w?'background:var(--ink);color:var(--paper);border-color:var(--ink)':''}" data-text-weight="${w}">${label}</button>`).join('')}
+        </div>
+      </div>
+      ${(() => {
+        const savedWidth = path && SITE.textWidths && typeof SITE.textWidths[path] === 'number' ? SITE.textWidths[path] : 100;
+        return `<div class="insp-group">
+          <span class="insp-group-label">Text box width</span>
+          <div style="display:flex;align-items:center;gap:8px">
+            <input type="range" min="20" max="100" step="1" value="${savedWidth}" data-text-width style="flex:1">
+            <span style="font-size:11px;color:var(--ink-3);min-width:40px;text-align:right;font-variant-numeric:tabular-nums" data-text-width-readout>${savedWidth}%</span>
+          </div>
+          <p class="insp-hint" style="margin-top:4px">Shrinks the text column — useful for narrow pull-quotes.</p>
+        </div>`;
+      })()}
+      <div class="insp-group">
+        <button class="insp-btn" data-act="text-reset">Reset size, weight, width</button>
       </div>`;
     }
     if (layoutWidget && (kind === 'gallery-widget' || kind === 'photo')) {
@@ -3089,34 +3119,62 @@ async function bootInlineEditor() {
         else if (act === 'text-reset') {
           const textEl = el.matches('[data-edit]') ? el : el.querySelector('[data-edit]');
           const path = textEl && textEl.getAttribute('data-edit');
-          if (path && SITE.textSizes) {
-            delete SITE.textSizes[path];
-            if (draft.site && draft.site.textSizes) delete draft.site.textSizes[path];
-            setPath(draft, 'site.textSizes', SITE.textSizes);
+          if (path) {
+            if (SITE.textSizes && SITE.textSizes[path]) { delete SITE.textSizes[path]; setPath(draft, 'site.textSizes', SITE.textSizes); }
+            if (SITE.textWeights && SITE.textWeights[path]) { delete SITE.textWeights[path]; setPath(draft, 'site.textWeights', SITE.textWeights); }
+            if (SITE.textWidths && SITE.textWidths[path]) { delete SITE.textWidths[path]; setPath(draft, 'site.textWidths', SITE.textWidths); }
           }
-          if (textEl) textEl.style.fontSize = '';
+          if (textEl) { textEl.style.fontSize = ''; textEl.style.fontWeight = ''; textEl.style.maxWidth = ''; }
           markDirty();
           renderInspector(el);
         }
       });
     });
-    // Wire text size slider
+    // Wire text size / weight / width controls
+    const textEl2 = el.matches('[data-edit]') ? el : el.querySelector('[data-edit]');
+    const path2 = textEl2 && textEl2.getAttribute('data-edit');
     const slider = inspBody.querySelector('[data-text-size]');
     const readout = inspBody.querySelector('[data-text-size-readout]');
-    if (slider) {
-      const textEl = el.matches('[data-edit]') ? el : el.querySelector('[data-edit]');
-      const path = textEl && textEl.getAttribute('data-edit');
+    if (slider && textEl2 && path2) {
       let t;
       slider.addEventListener('input', () => {
         const px = +slider.value;
         if (readout) readout.textContent = px + 'px';
-        if (textEl) textEl.style.fontSize = px + 'px';
+        textEl2.style.fontSize = px + 'px';
         clearTimeout(t);
         t = setTimeout(() => {
-          if (!path) return;
           if (!SITE.textSizes) SITE.textSizes = {};
-          SITE.textSizes[path] = px;
+          SITE.textSizes[path2] = px;
           setPath(draft, 'site.textSizes', SITE.textSizes);
+          markDirty();
+        }, 200);
+      });
+    }
+    inspBody.querySelectorAll('[data-text-weight]').forEach(wb => {
+      wb.addEventListener('click', () => {
+        if (!textEl2 || !path2) return;
+        const w = +wb.dataset.textWeight;
+        textEl2.style.fontWeight = w;
+        if (!SITE.textWeights) SITE.textWeights = {};
+        SITE.textWeights[path2] = w;
+        setPath(draft, 'site.textWeights', SITE.textWeights);
+        markDirty();
+        renderInspector(el);
+      });
+    });
+    const wSlider = inspBody.querySelector('[data-text-width]');
+    const wRead = inspBody.querySelector('[data-text-width-readout]');
+    if (wSlider && textEl2 && path2) {
+      let t2;
+      wSlider.addEventListener('input', () => {
+        const pct = +wSlider.value;
+        if (wRead) wRead.textContent = pct + '%';
+        textEl2.style.maxWidth = pct + '%';
+        clearTimeout(t2);
+        t2 = setTimeout(() => {
+          if (!SITE.textWidths) SITE.textWidths = {};
+          SITE.textWidths[path2] = pct;
+          setPath(draft, 'site.textWidths', SITE.textWidths);
           markDirty();
         }, 200);
       });
