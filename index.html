@@ -636,6 +636,14 @@ html.edit-mode .inspector{opacity:1;pointer-events:auto;transform:none}
 .editbar-sep{width:1px;height:18px;background:var(--rule);margin:0 2px;align-self:center}
 #editUndo,#editRedo,#devDesktop,#devTablet,#devMobile{padding:8px 10px;font-size:14px;line-height:1}
 body[data-dev-preview="tablet"],body[data-dev-preview="mobile"]{transition:max-width .2s ease}
+/* Universal × hide overlay — appears on hover of ANY editable text in edit mode. */
+.universal-del{display:none}
+html.edit-mode [data-edit]:hover > .universal-del,
+html.edit-mode [data-edit-rich]:hover > .universal-del,
+html.edit-mode [data-edit-combine]:hover > .universal-del{display:flex}
+html.edit-mode .universal-del{position:absolute;top:-4px;right:-4px;width:24px;height:24px;border-radius:999px;background:rgba(20,19,15,.85);color:#fff;border:0;cursor:pointer;font-size:14px;line-height:1;align-items:center;justify-content:center;z-index:6;transition:background .15s}
+html.edit-mode .universal-del:hover{background:#c0392b}
+html.edit-mode [data-edit],html.edit-mode [data-edit-rich],html.edit-mode [data-edit-combine]{position:relative}
 /* Section reorder arrows (home page) */
 .section-reorder{display:none}
 html.edit-mode .section-reorder{display:flex;gap:4px;position:absolute;top:-10px;left:-36px;flex-direction:column;z-index:4}
@@ -2592,6 +2600,42 @@ function render(){
     applyMap(SITE.textSizes, 'fontSize', 'px');
     applyMap(SITE.textWeights, 'fontWeight', '');
     applyMap(SITE.textWidths, 'maxWidth', '%');
+    /* Hide any text whose path is in SITE.hiddenTexts (public site only). */
+    const inEdit = document.documentElement.classList.contains('edit-mode');
+    if (SITE.hiddenTexts) {
+      for (const [p, v] of Object.entries(SITE.hiddenTexts)) {
+        if (!v) continue;
+        const el = document.querySelector('[data-edit="' + p.replace(/"/g,'\\"') + '"], [data-edit-rich="' + p.replace(/"/g,'\\"') + '"], [data-edit-combine="' + p.replace(/"/g,'\\"') + '"]');
+        if (!el) continue;
+        if (inEdit) { el.style.opacity = '.35'; el.style.textDecoration = 'line-through'; }
+        else el.style.display = 'none';
+      }
+    }
+    /* Inject universal × button on every editable text element in edit mode. */
+    if (inEdit) {
+      document.querySelectorAll('[data-edit],[data-edit-rich],[data-edit-combine]').forEach(el => {
+        if (el.querySelector('.universal-del')) return;
+        const path = el.getAttribute('data-edit') || el.getAttribute('data-edit-rich') || el.getAttribute('data-edit-combine');
+        if (!path) return;
+        const isHidden = SITE.hiddenTexts && SITE.hiddenTexts[path];
+        const btn = document.createElement('button');
+        btn.className = 'universal-del';
+        btn.setAttribute('type', 'button');
+        btn.title = isHidden ? 'Show on live site' : 'Hide on live site';
+        btn.textContent = isHidden ? '＋' : '×';
+        btn.addEventListener('mousedown', ev => { ev.preventDefault(); ev.stopPropagation(); });
+        btn.addEventListener('click', ev => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (!SITE.hiddenTexts) SITE.hiddenTexts = {};
+          SITE.hiddenTexts[path] = !SITE.hiddenTexts[path];
+          if (window._setPathEditor) window._setPathEditor('site.hiddenTexts', SITE.hiddenTexts);
+          if (window._markDirtyEditor) window._markDirtyEditor();
+          if (typeof render === 'function') render();
+        });
+        el.appendChild(btn);
+      });
+    }
   } catch(_) {}
   window.scrollTo({ top:0, behavior:'instant' in window ? 'instant' : 'auto' });
 }
@@ -2740,6 +2784,9 @@ async function bootInlineEditor() {
   document.documentElement.classList.add('edit-mode');
   try { sessionStorage.setItem('amt_edit', '1'); } catch(_) {}
   if (window._applyFooterFlags) window._applyFooterFlags();
+  /* Expose editor hooks for the universal × button injected at render time. */
+  window._setPathEditor = (path, val) => setPath(draft, path, val);
+  window._markDirtyEditor = () => markDirty();
 
   const bar = document.createElement('div');
   bar.className = 'editbar';
