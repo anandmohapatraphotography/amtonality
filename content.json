@@ -7,7 +7,14 @@
     "heroIdentity": "Tonality is the architectural photography practice and work of Anand Mohapatra. He is based in Vancouver, British Columbia",
     "homeAboutBlurb": "",
     "aboutEyebrow": "      About",
-    "portraitCredit": "Photo by Rattan Prakash Singh"
+    "portraitCredit": "Photo by Rattan Prakash Singh",
+    "textWidths": {
+      "site.homeAboutBlurb": 60,
+      "site.homeExplorationsBlurb": 76
+    },
+    "textSizes": {
+      "site.homeExplorationsBlurb": 20
+    }
   },
   "about": {
     "lead": "",
