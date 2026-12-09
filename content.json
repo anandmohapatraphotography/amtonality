@@ -25,7 +25,8 @@
     "hiddenTexts": {
       "site.homeAboutBlurb": true
     },
-    "hideHomeAboutBlurb": true
+    "hideHomeAboutBlurb": true,
+    "navArchitecture": "architecture & interiors"
   },
   "about": {
     "lead": "",
