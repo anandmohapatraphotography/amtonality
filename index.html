@@ -982,14 +982,18 @@ const visible = list => list.filter(isVisible);
    applyContent and after inline edits. */
 function applyNavLabels(){
   const map = { '/architecture': 'navArchitecture', '/explorations': 'navExplorations', '/press': 'navPress', '/about': 'navAbout', '/contact': 'navContact' };
+  const active = document.activeElement;
   document.querySelectorAll('#nav a, .drawer a, .fnav a').forEach(a => {
     const href = a.getAttribute('href') || '';
     const key = map[href];
-    if (key && SITE[key]) a.textContent = SITE[key];
+    /* Don't overwrite the element the user is currently typing into —
+       setting textContent resets the caret to position 0 so new keystrokes
+       land before the existing text, producing a reversed string. */
+    if (key && SITE[key] && a !== active && !a.contains(active)) a.textContent = SITE[key];
   });
   if (SITE.footerCopy) {
     const fm = document.querySelector('.fmeta[data-edit="site.footerCopy"]');
-    if (fm) fm.textContent = SITE.footerCopy;
+    if (fm && fm !== active && !fm.contains(active)) fm.textContent = SITE.footerCopy;
   }
 }
 
