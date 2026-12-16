@@ -81,16 +81,16 @@
           "a": 1.5
         },
         {
+          "u": "https://pub-c5c6ce447a9d43b9b89788a2510fbbac.r2.dev/photos/architecture/mvnwfgtsmsxv2rfg.jpg",
+          "a": 0.6666666666666666
+        },
+        {
           "u": "https://pub-c5c6ce447a9d43b9b89788a2510fbbac.r2.dev/photos/architecture/8c5kau8kmuhbr7ek.jpg",
           "a": 0.6665480427046263
         },
         {
           "u": "https://pub-c5c6ce447a9d43b9b89788a2510fbbac.r2.dev/photos/architecture/2cp12o0pmu5vt35y.jpg",
           "a": 1.5
-        },
-        {
-          "u": "https://pub-c5c6ce447a9d43b9b89788a2510fbbac.r2.dev/photos/architecture/mvnwfgtsmsxv2rfg.jpg",
-          "a": 0.6666666666666666
         },
         {
           "u": "https://pub-c5c6ce447a9d43b9b89788a2510fbbac.r2.dev/photos/architecture/8hbvzs3fmu8oppbr.jpg",
@@ -279,7 +279,8 @@
       "statement": "Homes, restaurants and shops: interiors where design becomes intimate. A study in texture, silence, and the character shaped by the people who fill them. And within that space lies a rhythm of living: comfort, belonging, and the character shaped by those who call it home.",
       "cover": "https://pub-c5c6ce447a9d43b9b89788a2510fbbac.r2.dev/photos/residential/u4tcwg4bmuqkwn1o.jpg",
       "layout": {
-        "_expanded": false
+        "_expanded": true,
+        "mode": "justified"
       },
       "hideEyebrow": true,
       "hidePnav": true
