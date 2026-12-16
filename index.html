@@ -377,6 +377,19 @@ a.card:hover .frame img{transform:scale(1.045)}
 .gal-inner .jgal.gallery.cols-2,
 .gal-inner .jgal.gallery.cols-3,
 .gal-inner .jgal.gallery.cols-4{gap:var(--gap,12px)}
+/* Justified with FIXED per-row count — photos keep aspect ratios and share
+   the row width proportionally. Stacks rows vertically; each row uses the
+   same flexbox trick as the classic justified gallery, so the row fills
+   the width and no photos are cropped. */
+.jgal.gallery.per-2,
+.jgal.gallery.per-3,
+.jgal.gallery.per-4{display:flex;flex-direction:column;gap:var(--gap,4px)}
+.jgal.gallery.per-2 .jgal-row,
+.jgal.gallery.per-3 .jgal-row,
+.jgal.gallery.per-4 .jgal-row{display:flex;gap:var(--gap,4px);align-items:stretch;width:100%}
+.jgal.gallery.per-2 .jgal-row > .gitem,
+.jgal.gallery.per-3 .jgal-row > .gitem,
+.jgal.gallery.per-4 .jgal-row > .gitem{flex:1 1 auto;min-width:0;width:auto!important}
 .jgal.gallery.cols-2{grid-template-columns:repeat(2,1fr)}
 .jgal.gallery.cols-3{grid-template-columns:repeat(3,1fr)}
 .jgal.gallery.cols-4{grid-template-columns:repeat(4,1fr)}
@@ -1960,13 +1973,19 @@ function project(p){
   const mode = layout.mode === 'grid' ? 'grid' : 'justified';
   const base = typeof layout.base === 'number' ? layout.base : (isArch ? 420 : GALLERY_BASE);
   const cols = [2,3,4].includes(layout.columns) ? layout.columns : 3;
+  /* perRow: in justified mode, force exactly N photos per row (preserves
+     aspect ratios — each photo sized proportionally so the row fills the
+     width). 'auto' = classic justified (fits as many as the base height
+     allows, variable per row). */
+  const perRow = [2,3,4].includes(layout.perRow) ? layout.perRow : 'auto';
   let galCls = 'gallery';
   let itemBase = base;
   if (mode === 'grid') {
     galCls += ' cols-' + cols;
     itemBase = null;              // grid mode doesn't use flex-grow sizing
-  } else if (isArch) {
-    galCls += ' arch';
+  } else {
+    if (isArch) galCls += ' arch';
+    if (perRow !== 'auto') galCls += ' per-' + perRow;
   }
   /* Extended layout knobs — all default to sane values when unset. */
   const gutter    = typeof layout.gutter    === 'number' ? layout.gutter    : (mode==='grid' ? 10 : 4);
@@ -1999,8 +2018,12 @@ function project(p){
           ? `<span class="lw-sep"></span>
              ${[2,3,4].map(n=>`<button class="lw-btn lw-col${cols===n?' on':''}" data-lw-cols="${n}">${n}</button>`).join('')}`
           : `<span class="lw-sep"></span>
-             <input class="lw-slider" type="range" min="180" max="600" step="10" value="${base}" data-lw-key="base" aria-label="Thumb size">
-             <span class="lw-readout" data-lw-readout="base">${base}px</span>`}
+             <span class="lw-flabel" style="font-size:10px;letter-spacing:.08em">Per row</span>
+             <button class="lw-btn lw-pr${perRow==='auto'?' on':''}" data-lw-per="auto" title="Auto (classic justified)">Auto</button>
+             ${[2,3,4].map(n=>`<button class="lw-btn lw-pr${perRow===n?' on':''}" data-lw-per="${n}">${n}</button>`).join('')}
+             <span class="lw-sep"></span>
+             <input class="lw-slider" type="range" min="180" max="600" step="10" value="${base}" data-lw-key="base" aria-label="Thumb size" ${perRow!=='auto'?'disabled title="Disabled when Per row is fixed"':''}>
+             <span class="lw-readout" data-lw-readout="base">${perRow==='auto'?base+'px':'—'}</span>`}
         <span class="lw-sep"></span>
         <button class="lw-btn lw-toggle" data-lw-toggle title="More options">${expanded ? '▲' : '⚙'}</button>
         ${(p.layout && Object.keys(p.layout).some(k => k !== '_expanded')) ? `<button class="lw-btn lw-reset" title="Reset to default">↺</button>` : ''}
@@ -2043,16 +2066,32 @@ function project(p){
       </div>
       ` : ''}
     </div>`;
+  /* Build the photo HTML. When perRow is fixed (2/3/4) in justified mode,
+     chunk the shots into rows of N and wrap each chunk in its own flex row
+     so flexbox proportionally sizes those N photos to fill the width. */
+  const altFor = n => isArch
+    ? `${p.title} — Vancouver architecture photography by Anand Mohapatra — ${n+1}`
+    : `${p.title} — photography by Anand Mohapatra — ${n+1}`;
+  let galInner;
+  if (mode === 'justified' && perRow !== 'auto') {
+    /* Fixed N photos per row — rows respect the user's drag-ordered sequence.
+       Each row's photos share the full width proportionally to their aspects
+       (no crop, no uniform column widths). Reorder in edit mode to get the
+       rhythm you want (e.g. drag so rows read V-H-V or H-V-H). */
+    const chunks = [];
+    for (let i = 0; i < shots.length; i += perRow) chunks.push(shots.slice(i, i + perRow));
+    const rowsHtml = chunks.map(chunk =>
+      `<div class="jgal-row">${chunk.map((im, j) => gitem(im.u, im.a, altFor(j), null, '', itemBase)).join('')}</div>`
+    ).join('');
+    galInner = `<div class="jgal ${galCls}">${rowsHtml}</div>`;
+  } else {
+    galInner = jgal(shots.map((im, n) => gitem(im.u, im.a, altFor(n), null, '', itemBase)).join(''), galCls);
+  }
   const gal = shots.length
     ? `<div class="rv" style="${galWrapStyle}">
          ${layoutWidget}
          <div class="gal-inner" style="${galInnerStyle}">
-         ${jgal(shots.map((im,n)=>{
-           const alt = isArch
-             ? `${p.title} — Vancouver architecture photography by Anand Mohapatra — ${n+1}`
-             : `${p.title} — photography by Anand Mohapatra — ${n+1}`;
-           return gitem(im.u, im.a, alt, null, '', itemBase);
-         }).join(''), galCls)}
+         ${galInner}
          </div>
        </div>`
     : '';
@@ -4125,6 +4164,12 @@ async function bootInlineEditor() {
       });
       w.querySelectorAll('[data-lw-cols]').forEach(b => {
         b.addEventListener('click', () => commit({ mode: 'grid', columns: +b.dataset.lwCols }));
+      });
+      w.querySelectorAll('[data-lw-per]').forEach(b => {
+        b.addEventListener('click', () => {
+          const v = b.dataset.lwPer;
+          commit({ mode: 'justified', perRow: v === 'auto' ? 'auto' : +v });
+        });
       });
       w.querySelectorAll('.lw-slider').forEach(slider => {
         const key = slider.dataset.lwKey;
