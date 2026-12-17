@@ -378,18 +378,35 @@ a.card:hover .frame img{transform:scale(1.045)}
 .gal-inner .jgal.gallery.cols-3,
 .gal-inner .jgal.gallery.cols-4{gap:var(--gap,12px)}
 /* Justified with FIXED per-row count — photos keep aspect ratios and share
-   the row width proportionally. Stacks rows vertically; each row uses the
-   same flexbox trick as the classic justified gallery, so the row fills
-   the width and no photos are cropped. */
+   the row width proportionally. Trick: flex-basis:0 + flex-grow:aspect so
+   each photo's width = row_width * aspect / sum(aspects). With zero padding
+   on the gitem (and row gap for spacing), .gimg width equals gitem width,
+   .gimg aspect-ratio derives height = width/aspect → identical across the
+   row. Uniform heights, true aspect ratios, no crop. */
+.jgal.gallery.per-1,
 .jgal.gallery.per-2,
 .jgal.gallery.per-3,
-.jgal.gallery.per-4{display:flex;flex-direction:column;gap:var(--gap,4px)}
+.jgal.gallery.per-4,
+.jgal.gallery.per-5,
+.jgal.gallery.per-6{display:flex;flex-direction:column;flex-wrap:nowrap;margin-inline:0;gap:var(--gap,8px)}
+.jgal.gallery.per-1 .jgal-row,
 .jgal.gallery.per-2 .jgal-row,
 .jgal.gallery.per-3 .jgal-row,
-.jgal.gallery.per-4 .jgal-row{display:flex;gap:var(--gap,4px);align-items:stretch;width:100%}
+.jgal.gallery.per-4 .jgal-row,
+.jgal.gallery.per-5 .jgal-row,
+.jgal.gallery.per-6 .jgal-row{display:flex;flex-wrap:nowrap;align-items:flex-start;width:100%;gap:var(--gap,8px);margin-inline:0}
+.jgal.gallery.per-1 .jgal-row > .gitem,
 .jgal.gallery.per-2 .jgal-row > .gitem,
 .jgal.gallery.per-3 .jgal-row > .gitem,
-.jgal.gallery.per-4 .jgal-row > .gitem{flex:1 1 auto;min-width:0;width:auto!important}
+.jgal.gallery.per-4 .jgal-row > .gitem,
+.jgal.gallery.per-5 .jgal-row > .gitem,
+.jgal.gallery.per-6 .jgal-row > .gitem{display:block!important;flex-basis:0!important;flex-shrink:0!important;width:auto!important;padding:0!important;min-width:0}
+.jgal.gallery.per-1 .jgal-row > .gitem > .gimg,
+.jgal.gallery.per-2 .jgal-row > .gitem > .gimg,
+.jgal.gallery.per-3 .jgal-row > .gitem > .gimg,
+.jgal.gallery.per-4 .jgal-row > .gitem > .gimg,
+.jgal.gallery.per-5 .jgal-row > .gitem > .gimg,
+.jgal.gallery.per-6 .jgal-row > .gitem > .gimg{flex:none;width:100%;height:auto;min-height:0}
 .jgal.gallery.cols-2{grid-template-columns:repeat(2,1fr)}
 .jgal.gallery.cols-3{grid-template-columns:repeat(3,1fr)}
 .jgal.gallery.cols-4{grid-template-columns:repeat(4,1fr)}
@@ -406,25 +423,42 @@ a.card:hover .frame img{transform:scale(1.045)}
   .jgal.gallery.cols-3,
   .jgal.gallery.cols-4{grid-template-columns:repeat(2,1fr)}
 }
-/* Inline-editor layout widget — appears on each gallery page in edit mode. */
+/* Inline-editor layout widget — Adobe-Portfolio-style vertical panel on each
+   gallery page in edit mode. Stacked labeled fields, each with a slider and
+   a numeric input side-by-side. */
 .layout-widget{display:none}
-html.edit-mode .layout-widget{display:block;margin:0 0 clamp(18px,2vw,28px);padding:10px 14px;background:var(--paper-2);border:1px solid var(--rule);border-radius:14px;font-family:var(--font-body);font-size:12px;color:var(--ink);width:fit-content;min-width:280px;max-width:420px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
-.layout-widget .lw-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.layout-widget .lw-row.lw-more{margin-top:10px;padding-top:10px;border-top:1px solid var(--rule)}
-.layout-widget .lw-row.lw-more + .lw-row.lw-more{margin-top:8px;padding-top:8px}
-.layout-widget .lw-label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);padding:0 6px 0 0}
-.layout-widget .lw-btn{background:transparent;border:1px solid transparent;color:var(--ink);cursor:pointer;padding:4px 12px;border-radius:999px;font-size:12px;font-family:inherit;letter-spacing:.04em;transition:background .15s ease,border-color .15s ease}
+html.edit-mode .layout-widget{display:block;margin:0 0 clamp(18px,2vw,28px);padding:16px 18px;background:var(--paper);border:1px solid var(--rule);border-radius:12px;font-family:var(--font-body);font-size:12px;color:var(--ink);width:260px;max-width:100%;box-shadow:0 4px 16px rgba(0,0,0,.06)}
+.layout-widget .lw-header{display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;border-bottom:1px solid var(--rule);margin-bottom:14px}
+.layout-widget .lw-title{font-size:13px;font-weight:500;color:var(--ink);letter-spacing:.01em}
+.layout-widget .lw-reset{background:transparent;border:0;cursor:pointer;color:var(--ink-3);font-size:14px;padding:2px 6px;line-height:1;border-radius:4px}
+.layout-widget .lw-reset:hover{color:var(--ink);background:var(--paper-2)}
+.layout-widget .lw-tabs{display:flex;gap:2px;padding:3px;background:var(--paper-2);border-radius:8px;margin-bottom:16px}
+.layout-widget .lw-tab{flex:1;border:0;background:transparent;color:var(--ink-2);padding:6px 10px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;cursor:pointer;font-family:inherit;transition:background .15s ease,color .15s ease}
+.layout-widget .lw-tab.on{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.layout-widget .lw-tab:hover:not(.on){color:var(--ink)}
+.layout-widget .lw-field{margin-bottom:14px}
+.layout-widget .lw-field:last-child{margin-bottom:0}
+.layout-widget .lw-flabel{display:block;font-size:11px;color:var(--ink-2);margin-bottom:6px;letter-spacing:.01em}
+.layout-widget .lw-ctrl{display:flex;align-items:center;gap:8px}
+.layout-widget .lw-ctrl.is-off{opacity:.4}
+.layout-widget .lw-ctrl.is-off .lw-slider,
+.layout-widget .lw-ctrl.is-off .lw-num{pointer-events:none}
+.layout-widget .lw-slider{flex:1;min-width:0;appearance:none;background:transparent;cursor:pointer;height:16px;padding:0;margin:0}
+.layout-widget .lw-slider::-webkit-slider-runnable-track{height:2px;background:var(--rule);border-radius:2px}
+.layout-widget .lw-slider::-webkit-slider-thumb{appearance:none;width:14px;height:14px;background:var(--paper);border:1px solid var(--ink);border-radius:50%;margin-top:-6px;cursor:grab;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.layout-widget .lw-num{width:46px;padding:5px 6px;font-size:11px;font-family:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:4px;text-align:center;appearance:textfield;-moz-appearance:textfield}
+.layout-widget .lw-num::-webkit-inner-spin-button,
+.layout-widget .lw-num::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.layout-widget .lw-num:focus{outline:none;border-color:var(--ink)}
+.layout-widget .lw-num-wide{width:64px}
+.layout-widget .lw-unit{font-size:10px;color:var(--ink-3);min-width:12px;letter-spacing:.02em}
+.layout-widget .lw-check{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--ink);cursor:pointer;margin-bottom:8px}
+.layout-widget .lw-check input{margin:0;cursor:pointer;accent-color:var(--ink)}
+.layout-widget .lw-btn-group{display:flex;gap:4px}
+.layout-widget .lw-btn{background:var(--paper-2);border:1px solid var(--rule);color:var(--ink);cursor:pointer;padding:5px 12px;font-size:11px;font-family:inherit;border-radius:6px;transition:background .15s ease,color .15s ease}
 .layout-widget .lw-btn:hover{background:var(--paper)}
-.layout-widget .lw-btn.on{background:var(--ink);color:var(--paper)}
-.layout-widget .lw-btn.lw-reset,
-.layout-widget .lw-btn.lw-toggle{padding:4px 8px;font-size:13px;line-height:1}
-.layout-widget .lw-sep{width:1px;height:16px;background:var(--rule);margin:0 2px}
-.layout-widget .lw-field{display:flex;align-items:center;gap:10px;width:100%}
-.layout-widget .lw-flabel{font-size:11px;color:var(--ink-2);min-width:72px}
-.layout-widget .lw-slider{flex:1;min-width:120px;appearance:none;background:transparent;cursor:pointer}
-.layout-widget .lw-slider::-webkit-slider-runnable-track{height:3px;background:var(--rule);border-radius:3px}
-.layout-widget .lw-slider::-webkit-slider-thumb{appearance:none;width:14px;height:14px;background:var(--ink);border-radius:50%;margin-top:-5px;cursor:grab}
-.layout-widget .lw-readout{font-variant-numeric:tabular-nums;color:var(--ink-3);min-width:56px;text-align:right;font-size:11px}
+.layout-widget .lw-btn.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.layout-widget .lw-help{display:inline-block;width:12px;height:12px;line-height:12px;text-align:center;font-size:9px;color:var(--ink-3);border:1px solid var(--rule);border-radius:50%;margin-left:4px;vertical-align:1px}
 /* Homepage Hero widget — same control language as the layout widget, but
    pinned over the hero image's top-left corner (edit mode only). */
 .hero-widget{display:none}
@@ -1977,7 +2011,8 @@ function project(p){
      aspect ratios — each photo sized proportionally so the row fills the
      width). 'auto' = classic justified (fits as many as the base height
      allows, variable per row). */
-  const perRow = [2,3,4].includes(layout.perRow) ? layout.perRow : 'auto';
+  const perRow = (typeof layout.perRow === 'number' && layout.perRow >= 1 && layout.perRow <= 6)
+                 ? Math.round(layout.perRow) : 'auto';
   let galCls = 'gallery';
   let itemBase = base;
   if (mode === 'grid') {
@@ -1993,7 +2028,6 @@ function project(p){
   const maxWidth  = typeof layout.maxWidth  === 'number' ? layout.maxWidth  : 0;
   const padTop    = typeof layout.padTop    === 'number' ? layout.padTop    : -1;  // -1 = use default clamp
   const padBottom = typeof layout.padBottom === 'number' ? layout.padBottom : -1;
-  const expanded  = layout._expanded === true;
 
   const galWrapStyle = [
     padTop >= 0 ? `padding-top:${padTop}px` : 'padding-top:clamp(34px,4.5vw,72px)',
@@ -2007,64 +2041,87 @@ function project(p){
     `--gap:${gutter}px`
   ].filter(Boolean).join(';');
 
-  /* Layout widget — visible only in edit mode. */
+  /* Layout widget — Adobe-Portfolio style vertical panel, edit mode only. */
+  const hasCustom = p.layout && Object.keys(p.layout).some(k => k !== '_expanded');
+  const perRowSliderVal = perRow === 'auto' ? 3 : perRow;
+  const padTopVal       = padTop    >= 0 ? padTop    : 0;
+  const padBottomVal    = padBottom >= 0 ? padBottom : 50;
   const layoutWidget = `
     <div class="layout-widget" data-layout-slug="${p.slug}" data-mode="${mode}">
-      <div class="lw-row">
-        <span class="lw-label">Layout</span>
-        <button class="lw-btn${mode==='justified'?' on':''}" data-lw-mode="justified">Justified</button>
-        <button class="lw-btn${mode==='grid'?' on':''}" data-lw-mode="grid">Grid</button>
-        ${mode==='grid'
-          ? `<span class="lw-sep"></span>
-             ${[2,3,4].map(n=>`<button class="lw-btn lw-col${cols===n?' on':''}" data-lw-cols="${n}">${n}</button>`).join('')}`
-          : `<span class="lw-sep"></span>
-             <span class="lw-flabel" style="font-size:10px;letter-spacing:.08em">Per row</span>
-             <button class="lw-btn lw-pr${perRow==='auto'?' on':''}" data-lw-per="auto" title="Auto (classic justified)">Auto</button>
-             ${[2,3,4].map(n=>`<button class="lw-btn lw-pr${perRow===n?' on':''}" data-lw-per="${n}">${n}</button>`).join('')}
-             <span class="lw-sep"></span>
-             <input class="lw-slider" type="range" min="180" max="600" step="10" value="${base}" data-lw-key="base" aria-label="Thumb size" ${perRow!=='auto'?'disabled title="Disabled when Per row is fixed"':''}>
-             <span class="lw-readout" data-lw-readout="base">${perRow==='auto'?base+'px':'—'}</span>`}
-        <span class="lw-sep"></span>
-        <button class="lw-btn lw-toggle" data-lw-toggle title="More options">${expanded ? '▲' : '⚙'}</button>
-        ${(p.layout && Object.keys(p.layout).some(k => k !== '_expanded')) ? `<button class="lw-btn lw-reset" title="Reset to default">↺</button>` : ''}
+      <div class="lw-header">
+        <span class="lw-title">Edit Grid Style</span>
+        ${hasCustom ? `<button class="lw-reset" title="Reset to default">↺</button>` : ''}
       </div>
-      ${expanded ? `
-      <div class="lw-row lw-more">
-        <div class="lw-field">
-          <span class="lw-flabel">Gutter</span>
+      <div class="lw-tabs">
+        <button class="lw-tab${mode==='justified'?' on':''}" data-lw-mode="justified">Justified</button>
+        <button class="lw-tab${mode==='grid'?' on':''}" data-lw-mode="grid">Grid</button>
+      </div>
+
+      <div class="lw-field">
+        <label class="lw-flabel">Gutter</label>
+        <div class="lw-ctrl">
           <input class="lw-slider" type="range" min="0" max="40" step="1" value="${gutter}" data-lw-key="gutter">
-          <span class="lw-readout" data-lw-readout="gutter">${gutter}px</span>
+          <input class="lw-num" type="number" min="0" max="40" value="${gutter}" data-lw-key="gutter">
+          <span class="lw-unit">px</span>
         </div>
       </div>
-      <div class="lw-row lw-more">
-        <div class="lw-field">
-          <span class="lw-flabel">% Width</span>
-          <input class="lw-slider" type="range" min="30" max="100" step="1" value="${widthPct}" data-lw-key="widthPct">
-          <span class="lw-readout" data-lw-readout="widthPct">${widthPct}%</span>
-        </div>
-      </div>
-      <div class="lw-row lw-more">
-        <div class="lw-field">
-          <span class="lw-flabel">Max-Width</span>
-          <input class="lw-slider" type="range" min="0" max="2400" step="20" value="${maxWidth}" data-lw-key="maxWidth">
-          <span class="lw-readout" data-lw-readout="maxWidth">${maxWidth > 0 ? maxWidth + 'px' : 'none'}</span>
-        </div>
-      </div>
-      <div class="lw-row lw-more">
-        <div class="lw-field">
-          <span class="lw-flabel">Above</span>
-          <input class="lw-slider" type="range" min="0" max="200" step="2" value="${padTop >= 0 ? padTop : 50}" data-lw-key="padTop">
-          <span class="lw-readout" data-lw-readout="padTop">${padTop >= 0 ? padTop + 'px' : 'auto'}</span>
-        </div>
-      </div>
-      <div class="lw-row lw-more">
-        <div class="lw-field">
-          <span class="lw-flabel">Below</span>
-          <input class="lw-slider" type="range" min="0" max="200" step="2" value="${padBottom >= 0 ? padBottom : 50}" data-lw-key="padBottom">
-          <span class="lw-readout" data-lw-readout="padBottom">${padBottom >= 0 ? padBottom + 'px' : 'auto'}</span>
+
+      ${mode==='justified' ? `
+      <div class="lw-field">
+        <label class="lw-check">
+          <input type="checkbox" data-lw-check="perRow" ${perRow!=='auto'?'checked':''}>
+          <span>Limit images per row</span>
+        </label>
+        <div class="lw-ctrl${perRow==='auto'?' is-off':''}" data-lw-wrap="perRow">
+          <input class="lw-slider" type="range" min="1" max="6" step="1" value="${perRowSliderVal}" data-lw-key="perRow" ${perRow==='auto'?'disabled':''}>
+          <input class="lw-num" type="number" min="1" max="6" value="${perRowSliderVal}" data-lw-key="perRow" ${perRow==='auto'?'disabled':''}>
         </div>
       </div>
       ` : ''}
+
+      ${mode==='grid' ? `
+      <div class="lw-field">
+        <label class="lw-flabel">Columns</label>
+        <div class="lw-btn-group">
+          ${[2,3,4].map(n=>`<button class="lw-btn${cols===n?' on':''}" data-lw-cols="${n}">${n}</button>`).join('')}
+        </div>
+      </div>
+      ` : ''}
+
+      <div class="lw-field">
+        <label class="lw-flabel">% Width</label>
+        <div class="lw-ctrl">
+          <input class="lw-slider" type="range" min="30" max="100" step="1" value="${widthPct}" data-lw-key="widthPct">
+          <input class="lw-num" type="number" min="30" max="100" value="${widthPct}" data-lw-key="widthPct">
+          <span class="lw-unit">%</span>
+        </div>
+      </div>
+
+      <div class="lw-field">
+        <label class="lw-flabel">Max-Width</label>
+        <div class="lw-ctrl">
+          <input class="lw-num lw-num-wide" type="number" min="0" max="4000" value="${maxWidth||''}" placeholder="0" data-lw-key="maxWidth">
+          <span class="lw-unit">px</span>
+        </div>
+      </div>
+
+      <div class="lw-field">
+        <label class="lw-flabel">Above</label>
+        <div class="lw-ctrl">
+          <input class="lw-slider" type="range" min="0" max="200" step="2" value="${padTopVal}" data-lw-key="padTop">
+          <input class="lw-num" type="number" min="0" max="200" value="${padTopVal}" data-lw-key="padTop">
+          <span class="lw-unit">px</span>
+        </div>
+      </div>
+
+      <div class="lw-field">
+        <label class="lw-flabel">Below</label>
+        <div class="lw-ctrl">
+          <input class="lw-slider" type="range" min="0" max="200" step="2" value="${padBottomVal}" data-lw-key="padBottom">
+          <input class="lw-num" type="number" min="0" max="200" value="${padBottomVal}" data-lw-key="padBottom">
+          <span class="lw-unit">px</span>
+        </div>
+      </div>
     </div>`;
   /* Build the photo HTML. When perRow is fixed (2/3/4) in justified mode,
      chunk the shots into rows of N and wrap each chunk in its own flex row
@@ -4146,9 +4203,9 @@ async function bootInlineEditor() {
         markDirty();
         if (!opts.silent) render();
       };
-      /* Keys that change gallery structure (justified vs grid) need a re-render.
-         Pure visual knobs (gutter/width/pad) can live-update via inline styles. */
-      const STRUCTURAL_KEYS = new Set(['mode','columns','base']);
+      /* Keys that change gallery structure (justified vs grid, per-row chunking)
+         need a re-render. Pure visual knobs live-update via inline styles. */
+      const STRUCTURAL_KEYS = new Set(['mode','columns','base','perRow']);
       const liveApply = (key, val) => {
         const galWrap = w.closest('.rv');
         if (!galWrap) return;
@@ -4159,48 +4216,68 @@ async function bootInlineEditor() {
         else if (key === 'padTop') galWrap.style.paddingTop = val + 'px';
         else if (key === 'padBottom') galWrap.style.paddingBottom = val + 'px';
       };
+      /* Keep paired slider + number input values in sync visually while dragging. */
+      const syncPair = (key, val) => {
+        w.querySelectorAll('[data-lw-key="' + key + '"]').forEach(el => {
+          if (document.activeElement === el) return;
+          el.value = val;
+        });
+      };
       w.querySelectorAll('[data-lw-mode]').forEach(b => {
         b.addEventListener('click', () => commit({ mode: b.dataset.lwMode }));
       });
       w.querySelectorAll('[data-lw-cols]').forEach(b => {
         b.addEventListener('click', () => commit({ mode: 'grid', columns: +b.dataset.lwCols }));
       });
-      w.querySelectorAll('[data-lw-per]').forEach(b => {
-        b.addEventListener('click', () => {
-          const v = b.dataset.lwPer;
-          commit({ mode: 'justified', perRow: v === 'auto' ? 'auto' : +v });
+      /* "Limit images per row" checkbox — on → set perRow to current slider value;
+         off → set perRow to 'auto'. Always a structural change, so re-render. */
+      w.querySelectorAll('[data-lw-check="perRow"]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          if (cb.checked) {
+            const slider = w.querySelector('.lw-slider[data-lw-key="perRow"]');
+            const v = slider ? Math.max(1, Math.min(6, +slider.value || 3)) : 3;
+            commit({ mode:'justified', perRow: v });
+          } else {
+            commit({ perRow: 'auto' });
+          }
         });
       });
       w.querySelectorAll('.lw-slider').forEach(slider => {
         const key = slider.dataset.lwKey;
-        const readout = w.querySelector('[data-lw-readout="' + key + '"]');
-        const fmt = v => {
-          if (key === 'widthPct') return v + '%';
-          if (key === 'maxWidth') return +v > 0 ? v + 'px' : 'none';
-          return v + 'px';
-        };
         let t;
         slider.addEventListener('input', () => {
-          if (readout) readout.textContent = fmt(slider.value);
-          liveApply(key, +slider.value);
+          const val = +slider.value;
+          syncPair(key, val);
+          liveApply(key, val);
           clearTimeout(t);
           t = setTimeout(() => {
-            if (STRUCTURAL_KEYS.has(key)) {
-              commit(key === 'base' ? { mode:'justified', base:+slider.value } : { [key]: +slider.value });
-            } else {
-              /* silent commit — DOM already updated by liveApply */
-              commit({ [key]: +slider.value }, { silent: true });
-            }
+            if (STRUCTURAL_KEYS.has(key)) commit({ [key]: val });
+            else commit({ [key]: val }, { silent: true });
           }, 180);
+        });
+      });
+      w.querySelectorAll('.lw-num').forEach(num => {
+        const key = num.dataset.lwKey;
+        const clamp = v => {
+          if (key === 'perRow')   return Math.max(1,  Math.min(6,    Math.round(v)));
+          if (key === 'gutter')   return Math.max(0,  Math.min(40,   Math.round(v)));
+          if (key === 'widthPct') return Math.max(30, Math.min(100,  Math.round(v)));
+          if (key === 'maxWidth') return Math.max(0,  Math.min(4000, Math.round(v)));
+          if (key === 'padTop' || key === 'padBottom') return Math.max(0, Math.min(200, Math.round(v)));
+          return v;
+        };
+        num.addEventListener('change', () => {
+          const raw = num.value === '' ? (key === 'maxWidth' ? 0 : 0) : +num.value;
+          if (isNaN(raw)) { num.value = ''; return; }
+          const val = clamp(raw);
+          num.value = val === 0 && key === 'maxWidth' ? '' : val;
+          syncPair(key, val);
+          liveApply(key, val);
+          commit({ [key]: val });
         });
       });
       const reset = w.querySelector('.lw-reset');
       if (reset) reset.addEventListener('click', () => commit(null));
-      const tog = w.querySelector('[data-lw-toggle]');
-      if (tog) tog.addEventListener('click', () => {
-        const cur = (draft.projects && draft.projects[slug] && draft.projects[slug].layout) || {};
-        commit({ _expanded: !cur._expanded });
-      });
     });
   }
 
