@@ -308,8 +308,11 @@ a.card:hover .frame img{transform:scale(1.045)}
 .press-card{margin:0;display:flex;flex-direction:column;gap:clamp(14px,1.6vw,22px)}
 .press-card .press-img{display:block;background:var(--paper-2);overflow:hidden;border:1px solid var(--rule)}
 .press-card .press-img img{width:100%;height:auto;display:block;transition:transform .8s var(--ease)}
-.press-card a.press-img:hover img{transform:scale(1.02)}
+.press-card [data-press-img]{cursor:zoom-in}
+.press-card [data-press-img]:hover img{transform:scale(1.02)}
 .press-card figcaption{padding:2px 0}
+.press-card .press-link{display:inline-block;margin-top:10px;font-size:12px;letter-spacing:.06em;color:var(--ink-2);text-decoration:none;border-bottom:1px solid var(--rule);padding-bottom:2px;transition:color .2s ease,border-color .2s ease}
+.press-card .press-link:hover{color:var(--ink);border-color:var(--ink)}
 .press-title{font-family:var(--font-display);font-size:clamp(1.35rem,2.2vw,1.85rem);line-height:1.22;letter-spacing:-.008em}
 .press-pub{font-size:13px;color:var(--ink-2);margin-top:6px;letter-spacing:.01em}
 
@@ -2291,13 +2294,12 @@ function press(){
   const items = (Array.isArray(SITE.press) && SITE.press.length) ? SITE.press : PRESS_DEFAULT;
   const card = t => `
     <figure class="press-card rv">
-      ${t.link
-        ? `<a href="${esc(t.link)}" target="_blank" rel="noopener" class="press-img"><img src="${esc(t.image)}" alt="${esc(t.title)}" loading="lazy"></a>`
-        : `<div class="press-img"><img src="${esc(t.image)}" alt="${esc(t.title)}" loading="lazy"></div>`}
+      <div class="press-img" data-press-img><img src="${esc(t.image)}" alt="${esc(t.title)}" loading="lazy"></div>
       <figcaption>
         ${t.role ? `<div class="eyebrow" style="margin-bottom:6px">${esc(t.role)}</div>` : ''}
         <div class="h3 press-title">${esc(t.title)}</div>
         ${t.publication ? `<div class="press-pub">${esc(t.publication)}</div>` : ''}
+        ${t.link ? `<a href="${esc(t.link)}" target="_blank" rel="noopener" class="press-link">View publication →</a>` : ''}
       </figcaption>
     </figure>`;
   return `
@@ -2659,6 +2661,18 @@ function wireLightbox(){
     img.style.cursor='zoom-in';
     img.addEventListener('click', ()=>{
       lbList = srcs;
+      showLb(i);
+      lb.classList.add('on'); document.body.style.overflow='hidden';
+    });
+  });
+  /* Press tear-sheets open the lightbox too — navigate across all press items. */
+  const pressImgs = [...view.querySelectorAll('[data-press-img] img')];
+  const pressSrcs = pressImgs.map(im => im.src);
+  pressImgs.forEach((img, i)=>{
+    img.style.cursor='zoom-in';
+    img.closest('[data-press-img]').style.cursor='zoom-in';
+    img.closest('[data-press-img]').addEventListener('click', ()=>{
+      lbList = pressSrcs;
       showLb(i);
       lb.classList.add('on'); document.body.style.overflow='hidden';
     });
