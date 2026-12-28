@@ -313,6 +313,17 @@ a.card:hover .frame img{transform:scale(1.045)}
 .press-card figcaption{padding:2px 0}
 .press-card .press-link{display:inline-block;margin-top:10px;font-size:12px;letter-spacing:.06em;color:var(--ink-2);text-decoration:none;border-bottom:1px solid var(--rule);padding-bottom:2px;transition:color .2s ease,border-color .2s ease}
 .press-card .press-link:hover{color:var(--ink);border-color:var(--ink)}
+/* Press editor — edit-mode controls on each card + Add button at the bottom. */
+html.edit-mode .press-card{position:relative}
+html.edit-mode .press-card .press-del{position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:50%;background:rgba(192,57,43,.95);color:#fff;border:0;cursor:pointer;font-size:18px;line-height:1;z-index:5;display:none;align-items:center;justify-content:center;font-family:var(--font-body);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+html.edit-mode .press-card:hover .press-del{display:flex}
+html.edit-mode .press-card .press-del:hover{background:#a93226;transform:scale(1.08)}
+html.edit-mode .press-card .press-img-placeholder{aspect-ratio:3/2;background:var(--paper-2);border:2px dashed var(--rule);display:flex;align-items:center;justify-content:center;color:var(--ink-3);font-size:13px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+html.edit-mode .press-card .press-link-edit{margin-top:10px;font-size:12px;color:var(--ink-2);display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+html.edit-mode .press-card .press-link-label{letter-spacing:.06em;color:var(--ink-3);font-size:11px}
+html.edit-mode .press-card .press-link-input{flex:1;min-width:120px;padding:4px 8px;background:var(--paper-2);border:1px solid var(--rule);border-radius:4px;font-size:12px;color:var(--ink);word-break:break-all;min-height:24px}
+html.edit-mode .press-add{background:transparent;color:var(--ink);border:1.5px dashed var(--rule);padding:16px 36px;border-radius:999px;font-family:var(--font-body);font-size:12px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;transition:border-color .2s ease,background .2s ease}
+html.edit-mode .press-add:hover{border-color:var(--ink);background:var(--paper-2)}
 .press-title{font-family:var(--font-display);font-size:clamp(1.35rem,2.2vw,1.85rem);line-height:1.22;letter-spacing:-.008em}
 .press-pub{font-size:13px;color:var(--ink-2);margin-top:6px;letter-spacing:.01em}
 
@@ -2291,17 +2302,29 @@ const PRESS_DEFAULT = [
 ];
 
 function press(){
+  const isEdit = document.documentElement.classList.contains('edit-mode');
   const items = (Array.isArray(SITE.press) && SITE.press.length) ? SITE.press : PRESS_DEFAULT;
-  const card = t => `
-    <figure class="press-card rv">
-      <div class="press-img" data-press-img><img src="${esc(t.image)}" alt="${esc(t.title)}" loading="lazy"></div>
+  const card = (t, i) => {
+    const hasImg = !!t.image;
+    const imgHtml = hasImg
+      ? `<img src="${esc(t.image)}" alt="${esc(t.title)}" loading="lazy">`
+      : (isEdit
+          ? `<div class="press-img-placeholder">+ Click to upload image</div>`
+          : `<img src="" alt="${esc(t.title)}">`);
+    return `
+    <figure class="press-card rv" ${isEdit ? `data-press-idx="${i}"` : ''}>
+      ${isEdit ? `<button class="press-del" data-press-del="${i}" title="Delete this press item">×</button>` : ''}
+      <div class="press-img" ${isEdit ? `data-edit-image="site.press.${i}.image" data-edit-slug="press"` : 'data-press-img'}>${imgHtml}</div>
       <figcaption>
-        ${t.role ? `<div class="eyebrow" style="margin-bottom:6px">${esc(t.role)}</div>` : ''}
-        <div class="h3 press-title">${esc(t.title)}</div>
-        ${t.publication ? `<div class="press-pub">${esc(t.publication)}</div>` : ''}
-        ${t.link ? `<a href="${esc(t.link)}" target="_blank" rel="noopener" class="press-link">View publication →</a>` : ''}
+        ${(t.role || isEdit) ? `<div class="eyebrow" style="margin-bottom:6px" ${isEdit ? `data-edit="site.press.${i}.role" data-edit-ph="Role (optional)"` : ''}>${esc(t.role || (isEdit ? '' : ''))}</div>` : ''}
+        <div class="h3 press-title" ${isEdit ? `data-edit="site.press.${i}.title" data-edit-ph="Title"` : ''}>${esc(t.title || (isEdit ? '' : ''))}</div>
+        ${(t.publication || isEdit) ? `<div class="press-pub" ${isEdit ? `data-edit="site.press.${i}.publication" data-edit-ph="Publication (optional)"` : ''}>${esc(t.publication || (isEdit ? '' : ''))}</div>` : ''}
+        ${isEdit
+          ? `<div class="press-link-edit"><span class="press-link-label">Link:</span> <span class="press-link-input" data-edit="site.press.${i}.link" data-edit-ph="https://… (optional)">${esc(t.link || '')}</span></div>`
+          : (t.link ? `<a href="${esc(t.link)}" target="_blank" rel="noopener" class="press-link">View publication →</a>` : '')}
       </figcaption>
     </figure>`;
+  };
   return `
   <section class="wrap" style="padding-top:clamp(120px,14vh,180px)">
     <div class="rv">
@@ -2309,7 +2332,8 @@ function press(){
       <h1 class="display" style="max-width:14ch" data-edit="site.pressHeading">${SITE.pressHeading || "Tear sheets & publications."}</h1>
       <p class="lede" style="max-width:52ch;padding-top:clamp(20px,2.6vw,34px)">Selected features and print work — magazine assignments, editorial commissions, and books that carry my photographs.</p>
     </div>
-    <div class="press-grid">${items.map(card).join('')}</div>
+    <div class="press-grid">${items.map((t,i)=>card(t,i)).join('')}</div>
+    ${isEdit ? `<div style="text-align:center;margin-top:clamp(40px,5vw,72px)"><button class="press-add" data-press-add>+ Add Press Item</button></div>` : ''}
   </section>`;
 }
 
@@ -3169,6 +3193,41 @@ async function bootInlineEditor() {
     render();
   });
 
+  /* Press editor — delete an item (× on hover) or add a new blank one. */
+  document.addEventListener('click', ev => {
+    if (!document.documentElement.classList.contains('edit-mode')) return;
+    const del = ev.target.closest('[data-press-del]');
+    if (del) {
+      ev.preventDefault(); ev.stopPropagation();
+      const idx = +del.dataset.pressDel;
+      const list = Array.isArray(SITE.press) ? SITE.press.slice() : [];
+      if (idx < 0 || idx >= list.length) return;
+      if (!window.confirm('Delete this press item?')) return;
+      list.splice(idx, 1);
+      SITE.press = list;
+      setPath(draft, 'site.press', list);
+      markDirty();
+      render();
+      return;
+    }
+    const add = ev.target.closest('[data-press-add]');
+    if (add) {
+      ev.preventDefault(); ev.stopPropagation();
+      const list = Array.isArray(SITE.press) ? SITE.press.slice() : [];
+      list.push({ image:'', title:'New press item', role:'', publication:'', link:'' });
+      SITE.press = list;
+      setPath(draft, 'site.press', list);
+      markDirty();
+      render();
+      /* Scroll the new card into view so the user can see it got added. */
+      setTimeout(() => {
+        const cards = document.querySelectorAll('.press-card');
+        if (cards.length) cards[cards.length-1].scrollIntoView({ behavior:'smooth', block:'center' });
+      }, 100);
+      return;
+    }
+  });
+
   /* "+ Album" button — creates a new empty album the user can fill. */
   bar.querySelector('#addAlbumBtn').addEventListener('click', () => {
     const title = window.prompt('New album title:', 'New Album');
@@ -3561,7 +3620,15 @@ async function bootInlineEditor() {
            before publish. Mirrors the mapping in applyContent(). */
         try {
           const parts = path.split('.');
-          if (parts[0] === 'site') {
+          if (parts[0] === 'site' && parts[1] === 'press' && parts.length >= 4) {
+            /* site.press.<idx>.<field> — update the nested array entry, NOT
+               the whole press array (otherwise typing in a title would blow
+               the whole list away). */
+            const idx = +parts[2], field = parts[3];
+            if (!Array.isArray(SITE.press)) SITE.press = [];
+            if (!SITE.press[idx]) SITE.press[idx] = {};
+            SITE.press[idx][field] = val;
+          } else if (parts[0] === 'site') {
             SITE[parts[1]] = val;
             if (parts[1].startsWith('nav')) applyNavLabels();
           } else if (parts[0] === 'about' && parts[1] === 'lead') {
@@ -4173,9 +4240,24 @@ async function bootInlineEditor() {
             setPath(draft, path, im.u);
             /* Also mirror into SITE so next render (or this one's DOM) sees it. */
             const parts = path.split('.');
-            if (parts[0] === 'site') SITE[parts[1]] = im.u;
-            const img = el.querySelector('img');
-            if (img) img.src = im.u;
+            if (parts[0] === 'site' && parts[1] === 'press' && parts.length >= 4) {
+              const idx = +parts[2];
+              if (!Array.isArray(SITE.press)) SITE.press = [];
+              if (!SITE.press[idx]) SITE.press[idx] = {};
+              SITE.press[idx][parts[3]] = im.u;
+            } else if (parts[0] === 'site') {
+              SITE[parts[1]] = im.u;
+            }
+            let img = el.querySelector('img');
+            if (!img) {
+              /* Replace the "+ Click to upload" placeholder with a real <img> so
+                 the user sees the uploaded photo immediately, no full re-render. */
+              el.innerHTML = '';
+              img = document.createElement('img');
+              img.loading = 'lazy';
+              el.appendChild(img);
+            }
+            img.src = im.u;
             status.textContent = 'Replaced ✓';
             setTimeout(() => status.remove(), 1500);
             markDirty();
