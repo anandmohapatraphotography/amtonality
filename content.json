@@ -27,11 +27,36 @@
     },
     "hideHomeAboutBlurb": true,
     "navArchitecture": "architecture & interiors",
-    "press": {
-      "2": {
+    "press": [
+      {
+        "image": "https://pub-c5c6ce447a9d43b9b89788a2510fbbac.r2.dev/photos/press/oqcntnw6mtfff02i.png",
+        "title": "Featured in Different Publications (condé nast traveler,Lonely Planet, Grapevine Online)",
+        "role": "",
+        "publication": "",
+        "link": ""
+      },
+      {
+        "image": "https://pub-c5c6ce447a9d43b9b89788a2510fbbac.r2.dev/photos/press/c44e069umtffelnw.jpg",
+        "title": "Condé nast traveler India",
+        "role": "",
+        "publication": "",
+        "link": ""
+      },
+      {
+        "image": "https://pub-c5c6ce447a9d43b9b89788a2510fbbac.r2.dev/photos/press/j9imgzvemtfff4pz.jpg",
+        "title": "Food Book Project",
+        "role": "Food Photographer",
+        "publication": "Mystic Asia & Nandini Gulati",
         "link": "https://www.amazon.ca/Plant-Indian-Cookbook-Nandini-Gulati/dp/B0F24M5HGD/ref=sr_1_2?crid=38VSXAOPJZJ8T&dib=eyJ2IjoiMSJ9.Z0H7ERp8MUGZGWPDGiabdDrdQqlxFGKQluEY5wpUauDGjHj071QN20LucGBJIEps.LxQFxjN_ohxxqrEilewIhIRZgF0x4on0i50Ptl4Skbg&dib_tag=se&keywords=mala+barua&qid=1798416101&s=books&sprefix=mala+barua%2Cstripbooks%2C143&sr=1-2https://www.amazon.ca/Plant-Indian-Cookbook-Nandini-Gulati/dp/B0F24M5HGD/ref=sr_1_2?crid=38VSXAOPJZJ8T&dib=eyJ2IjoiMSJ9.Z0H7ERp8MUGZGWPDGiabdDrdQqlxFGKQluEY5wpUauDGjHj071QN20LucGBJIEps.LxQFxjN_ohxxqrEilewIhIRZgF0x4on0i50Ptl4Skbg&dib_tag=se&keywords=mala+barua&qid=1798416101&s=books&sprefix=mala+barua%2Cstripbooks%2C143&sr=1-2×"
+      },
+      {
+        "image": "https://pub-c5c6ce447a9d43b9b89788a2510fbbac.r2.dev/photos/press/zd1l9w0qmtfffn41.png",
+        "title": "Press Features from Bryan Adams India Tour 2018",
+        "role": "",
+        "publication": "",
+        "link": ""
       }
-    }
+    ]
   },
   "about": {
     "lead": "",
