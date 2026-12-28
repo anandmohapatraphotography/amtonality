@@ -26,7 +26,12 @@
       "site.homeAboutBlurb": true
     },
     "hideHomeAboutBlurb": true,
-    "navArchitecture": "architecture & interiors"
+    "navArchitecture": "architecture & interiors",
+    "press": {
+      "2": {
+        "link": "https://www.amazon.ca/Plant-Indian-Cookbook-Nandini-Gulati/dp/B0F24M5HGD/ref=sr_1_2?crid=38VSXAOPJZJ8T&dib=eyJ2IjoiMSJ9.Z0H7ERp8MUGZGWPDGiabdDrdQqlxFGKQluEY5wpUauDGjHj071QN20LucGBJIEps.LxQFxjN_ohxxqrEilewIhIRZgF0x4on0i50Ptl4Skbg&dib_tag=se&keywords=mala+barua&qid=1798416101&s=books&sprefix=mala+barua%2Cstripbooks%2C143&sr=1-2https://www.amazon.ca/Plant-Indian-Cookbook-Nandini-Gulati/dp/B0F24M5HGD/ref=sr_1_2?crid=38VSXAOPJZJ8T&dib=eyJ2IjoiMSJ9.Z0H7ERp8MUGZGWPDGiabdDrdQqlxFGKQluEY5wpUauDGjHj071QN20LucGBJIEps.LxQFxjN_ohxxqrEilewIhIRZgF0x4on0i50Ptl4Skbg&dib_tag=se&keywords=mala+barua&qid=1798416101&s=books&sprefix=mala+barua%2Cstripbooks%2C143&sr=1-2×"
+      }
+    }
   },
   "about": {
     "lead": "",
